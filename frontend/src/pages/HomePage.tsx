@@ -19,6 +19,7 @@ interface HomeData {
   featuredPlaylists: Playlist[];
   moodHubs: MoodHub[];
   internationalTracks: Track[];
+  fullTracks?: Track[];
   sync?: { running: boolean; lastSyncAt: string | null; realTrackCount: number };
   chartsUpdatedAt: string;
 }
@@ -350,6 +351,16 @@ export const HomePage: React.FC = () => {
                   <p className="mt-0.5 line-clamp-2 text-xs text-zinc-500">{pl.description}</p>
                 </Link>
               ))}
+          </div>
+        </Section>
+      )}
+
+      {(data.fullTracks?.length ?? 0) > 0 && (
+        <Section title="Nghe trọn bài" subtitle="Nhạc của nghệ sĩ độc lập, phát đầy đủ không giới hạn 30 giây">
+          <div className={railGrid5}>
+            {data.fullTracks!.slice(0, 10).map((track, idx) => (
+              <TrackCard key={track.id} track={track} queue={data.fullTracks!} index={idx} onAddToPlaylist={setPickerTrack} />
+            ))}
           </div>
         </Section>
       )}

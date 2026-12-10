@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import { Readable } from 'node:stream';
 import { Router } from 'express';
 import { getDb } from '../db/connection.js';
+import { auStreamUrl } from '../realCatalog/audius.js';
 import { clearDeezerPreviewCache, resolveDeezerPreview } from '../realCatalog/deezer.js';
 import { createId } from '../utils/crypto.js';
 
@@ -78,6 +79,10 @@ async function pipeSource(
     target = fresh;
   }
 
+  if (target.startsWith('audius:')) {
+    target = auStreamUrl(target.slice('audius:'.length));
+  }
+
   if (asAttachment) {
     const ext = source.format.toLowerCase();
     const safeName = track.title.replace(/[^a-zA-Z0-9_-]+/g, '_') || track.id;
@@ -122,7 +127,10 @@ async function pipeSource(
   }
 
   // Upstream HTTPS stream proxy (supports Range, CORS-safe Web Audio API visualizer & offline caching)
-  const upstreamHeaders: Record<string, string> = {};
+  const upstreamHeaders: Record<string, string> = {
+    'User-Agent': 'Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124 Mobile Safari/537.36',
+    Accept: 'audio/*,*/*;q=0.8',
+  };
   if (req.headers.range) {
     upstreamHeaders.Range = String(req.headers.range);
   }
@@ -156,12 +164,13 @@ async function pipeSource(
         `Upstream returned ${upstream.status} for ${target}`,
         req.headers['user-agent'],
       );
-      res.status(502).json({ error: `Upstream audio provider returned HTTP ${upstream.status}` });
+      res.status(502).json({ error: `Nguồn nhạc trả về lỗi HTTP ${upstream.status}`, upstreamStatus: upstream.status });
       return;
     }
 
     res.status(upstream.status);
-    res.setHeader('Content-Type', upstream.headers.get('content-type') || source.mime_type);
+    const upstreamType = upstream.headers.get('content-type') || '';
+    res.setHeader('Content-Type', /^audio\//i.test(upstreamType) ? upstreamType : source.mime_type);
     res.setHeader('Accept-Ranges', upstream.headers.get('accept-ranges') || 'bytes');
     const cl = upstream.headers.get('content-length');
     if (cl) res.setHeader('Content-Length', cl);

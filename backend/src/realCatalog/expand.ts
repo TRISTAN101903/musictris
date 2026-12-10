@@ -5,7 +5,8 @@
  */
 import type { DatabaseAdapter } from '../db/connection.js';
 import { DEEZER_GENRES, dzArtistTop, dzChartTracks, dzSearchArtists } from './deezer.js';
-import { ensureRealProviders, upsertDeezerTrack } from './importer.js';
+import { auTrending } from './audius.js';
+import { ensureRealProviders, upsertAudiusTrack, upsertDeezerTrack } from './importer.js';
 import { mapLimit, normalizeText } from './http.js';
 
 export const VN_ARTISTS = [
@@ -56,6 +57,18 @@ async function doExpand(db: DatabaseAdapter): Promise<number> {
       }
     } catch {
       /* bỏ qua thể loại lỗi */
+    }
+  });
+
+  // 1b. Nhạc nghe TRỌN BÀI từ Audius (nghệ sĩ độc lập)
+  const AUDIUS_GENRES: (string | null)[] = [null, 'Electronic', 'Hip-Hop/Rap', 'Pop', 'Lo-Fi', 'R&B/Soul', 'Alternative', 'Rock'];
+  await mapLimit(AUDIUS_GENRES, 2, async (g) => {
+    try {
+      for (const t of await auTrending(g, 30)) {
+        if (await upsertAudiusTrack(db, t)) added++;
+      }
+    } catch {
+      /* Audius lỗi thì bỏ qua */
     }
   });
 

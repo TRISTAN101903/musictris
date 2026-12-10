@@ -20,6 +20,7 @@ import {
   type DzTrack,
 } from './deezer.js';
 import { appleArtwork, type ItunesSong } from './itunes.js';
+import { auArtwork, auAvatar, auSearchTracks, type AuTrack } from './audius.js';
 
 export type ChartRegion = 'vn' | 'global' | 'kpop' | 'vpop' | 'rap_viet';
 
@@ -54,6 +55,12 @@ export async function ensureRealProviders(db: DatabaseAdapter): Promise<void> {
       'Apple Music / iTunes (nghe thử 30 giây)',
       'itunes_public_api',
       'Chỉ phát bản nghe thử 30 giây theo iTunes Search API của Apple. Không tải xuống.',
+    ],
+    [
+      'audius',
+      'Audius (nghe đầy đủ, nghệ sĩ độc lập)',
+      'audius_public_api',
+      'Phát trọn bài theo API công khai của Audius, chỉ với bài nghệ sĩ cho phép phát. Không tải xuống.',
     ],
   ];
   for (const [id, name, type, policy] of rows) {
@@ -317,9 +324,10 @@ export async function searchAndImportReal(
   const q = query.trim();
   if (!q) return { trackIds: [], artistIds: [] };
 
-  const [tracks, artists] = await Promise.all([
+  const [tracks, artists, auTracks] = await Promise.all([
     dzSearchTracks(q, trackLimit).catch(() => [] as DzTrack[]),
     dzSearchArtists(q, 6).catch(() => [] as DzArtist[]),
+    auSearchTracks(q, 8).catch(() => [] as AuTrack[]),
   ]);
 
   await ensureRealProviders(db);
@@ -329,6 +337,11 @@ export async function searchAndImportReal(
     if (seen.has(t.id)) continue;
     seen.add(t.id);
     const id = await upsertDeezerTrack(db, t);
+    if (id) trackIds.push(id);
+  }
+
+  for (const t of auTracks) {
+    const id = await upsertAudiusTrack(db, t);
     if (id) trackIds.push(id);
   }
 
@@ -363,4 +376,63 @@ export async function importAlbumTracks(db: DatabaseAdapter, deezerAlbumId: stri
     if (await upsertDeezerTrack(db, t, {}, { artist: album.artist, album })) n++;
   }
   return n;
+}
+
+/** Bài của Audius: phát TRỌN BÀI (không phải bản nghe thử). Id: trk_au_<id>. */
+export async function upsertAudiusTrack(
+  db: DatabaseAdapter,
+  t: AuTrack,
+  opts: ImportOptions = {},
+): Promise<string | null> {
+  if (!t?.id || !t.title || !t.user?.id) return null;
+  if (t.is_streamable === false || t.is_delete) return null;
+  const dur = Math.round(Number(t.duration) || 0);
+  if (dur < 20) return null;
+
+  const artistId = `art_au_${t.user.id}`;
+  await upsertArtistRow(db, artistId, t.user.name || t.user.handle || 'Nghệ sĩ Audius', `au-${t.user.id}`, auAvatar(t), 'Global');
+
+  const trackId = `trk_au_${t.id}`;
+  const genre = t.genre || opts.genre || 'Indie';
+  await insertTrackRow(db, {
+    id: trackId,
+    title: t.title,
+    artist_id: artistId,
+    album_id: null,
+    cover_url: auArtwork(t),
+    duration_sec: dur,
+    genre,
+    language: opts.language ?? 'International',
+    release_year: null,
+    provider_id: 'audius',
+    provider_track_id: String(t.id),
+    source_url: `audius:${t.id}`,
+    audio_format: 'MP3',
+    codec: 'MP3',
+    bitrate_kbps: 320,
+    sample_rate_hz: 44100,
+    bit_depth: null,
+    max_quality: 'standard',
+    license_name: 'Audius · nghe đầy đủ',
+    license_url: 'https://audius.co/legal/terms-of-use',
+    copyright_status: 'licensed_catalog',
+    allow_stream: 1,
+    allow_download: 0,
+    lyrics_licensed: 0,
+    is_featured: 0,
+    is_new_release: 0,
+    chart_region: opts.chartRegion ?? 'global',
+    external_url: t.permalink ? `https://audius.co${t.permalink}` : null,
+    full_duration_sec: dur,
+    isrc: null,
+    chart_position: null,
+    preview_only: 0,
+  });
+  await upsertSourceRow(
+    db,
+    trackId,
+    { format: 'MP3', codec: 'MP3', bitrate: 320, sampleRate: 44100, mime: 'audio/mpeg' },
+    `audius:${t.id}`,
+  );
+  return trackId;
 }

@@ -22,6 +22,7 @@ import { formatDuration, qualityLabel } from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import { usePlayer } from '../context/PlayerContext';
 import type { QualityTier } from '../types/music';
+import { LyricsPanel } from './LyricsPanel';
 import { QualityBadge } from './QualityBadge';
 
 export const FullPlayerModal: React.FC = () => {
@@ -123,7 +124,7 @@ export const FullPlayerModal: React.FC = () => {
                   activeTab === 'lyrics' ? 'bg-purple-electric text-white' : 'text-slate-400 hover:text-white'
                 }`}
               >
-                <Mic2 className="h-3.5 w-3.5" /> Lyrics
+                <Mic2 className="h-3.5 w-3.5" /> Lời
               </button>
               <button
                 onClick={() => setActiveTab('queue')}
@@ -228,19 +229,7 @@ export const FullPlayerModal: React.FC = () => {
 
             {activeTab === 'lyrics' && (
               <div className="my-auto max-h-[380px] overflow-y-auto rounded-2xl border border-white/10 bg-obsidian/70 p-6 text-center">
-                {currentTrack.lyricsLicensed && currentTrack.lyricsText ? (
-                  <pre className="whitespace-pre-wrap font-sans text-base leading-relaxed text-slate-100">
-                    {currentTrack.lyricsText}
-                  </pre>
-                ) : (
-                  <div className="space-y-2 py-10 text-slate-400">
-                    <Mic2 className="mx-auto h-8 w-8 text-purple-electric/70" />
-                    <p className="text-sm font-semibold text-white">Chưa có lời bài hát được cấp phép</p>
-                    <p className="text-xs">
-                      MUNICTRIS chỉ hiển thị lyrics khi nguồn phát hoặc nghệ sĩ cung cấp bản quyền hợp lệ.
-                    </p>
-                  </div>
-                )}
+                <LyricsPanel trackId={currentTrack.id} previewOnly={Boolean(currentTrack.previewOnly)} />
               </div>
             )}
 

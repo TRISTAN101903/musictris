@@ -108,6 +108,8 @@ export const PlayerProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   const [sleepTimer, setSleepTimer] = useState<SleepTimerMode>(null);
   const [recentTracks, setRecentTracks] = useState<Track[]>(saved.recentTracks || []);
   const [playbackError, setPlaybackError] = useState<string | null>(null);
+  const failCountRef = useRef(0);
+  const playNextRef = useRef<(() => Promise<void>) | null>(null);
   const [frequencyData, setFrequencyData] = useState<Uint8Array>(new Uint8Array(32));
 
   const audioCtxRef = useRef<AudioContext | null>(null);
@@ -240,9 +242,15 @@ export const PlayerProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         setIsPlaying(true);
       } catch (err) {
         setIsPlaying(false);
-        setPlaybackError(
-          err instanceof Error ? err.message : 'Unable to start playback. Check stream or tap Play.',
-        );
+        if (err instanceof DOMException && err.name === 'NotAllowedError') {
+          setPlaybackError('Trình duyệt chặn tự phát. Hãy chạm nút Phát.');
+        } else if (err instanceof DOMException && err.name === 'AbortError') {
+          // đổi bài giữa chừng: bỏ qua
+        } else {
+          setPlaybackError('Bài này đang không phát được, tự chuyển sang bài kế tiếp…');
+          failCountRef.current += 1;
+          if (failCountRef.current <= 3) window.setTimeout(() => void playNextRef.current?.(), 900);
+        }
       } finally {
         setIsBuffering(false);
       }
@@ -288,6 +296,7 @@ export const PlayerProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     setQueueIndex(nextIdx);
     await loadAndPlay(queue[nextIdx], 0);
   }, [currentTrack, loadAndPlay, queue, queueIndex, repeat, shuffle]);
+  playNextRef.current = playNext;
 
   const playPrev = useCallback(async () => {
     const audio = getAudio();
@@ -401,6 +410,7 @@ export const PlayerProvider: React.FC<{ children: React.ReactNode }> = ({ childr
 
     const onWaiting = () => setIsBuffering(true);
     const onPlaying = () => {
+      failCountRef.current = 0;
       lastTickRef.current = Date.now();
       setIsBuffering(false);
       setIsPlaying(true);
@@ -417,7 +427,9 @@ export const PlayerProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     const onError = () => {
       setIsBuffering(false);
       setIsPlaying(false);
-      setPlaybackError('Audio stream failed to load from provider. Try another quality or track.');
+      setPlaybackError('Bài này đang không phát được, tự chuyển sang bài kế tiếp…');
+      failCountRef.current += 1;
+      if (failCountRef.current <= 3) window.setTimeout(() => void playNextRef.current?.(), 900);
     };
 
     audio.addEventListener('timeupdate', onTimeUpdate);

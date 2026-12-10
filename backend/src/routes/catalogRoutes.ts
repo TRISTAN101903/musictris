@@ -4,6 +4,7 @@ import { optionalAuth, type AuthenticatedRequest } from '../middleware/auth.js';
 import { getProviderAdapter, providerAdapters } from '../providers/registry.js';
 import type { ProviderTrackResult } from '../providers/types.js';
 import { isRealCatalogEnabled } from '../realCatalog/config.js';
+import { fetchJson } from '../realCatalog/http.js';
 import { importAlbumTracks, importArtistTop, searchAndImportReal } from '../realCatalog/importer.js';
 import { getSyncState } from '../realCatalog/sync.js';
 import { spotifyFindTrack, spotifySearchUrl } from '../realCatalog/spotify.js';
@@ -170,6 +171,11 @@ router.get('/catalog/home', optionalAuth, async (req: AuthenticatedRequest, res)
     .filter((t) => t.chartRegion === 'global' || t.chartRegion === 'kpop')
     .sort(byChart)
     .slice(0, 12);
+  const fullRows = await db.query<RawTrackRow>(
+    `${BASE_TRACK_SELECT} WHERE t.allow_stream = 1 AND t.provider_id = 'audius' AND t.copyright_status != 'suspended'
+     ORDER BY t.created_at DESC LIMIT 16`,
+  );
+  const fullTracks = await hydrateTracks(db, fullRows);
   const sync = await getSyncState(db).catch(() => ({ running: false, lastSyncAt: null, realTrackCount: 0 }));
 
   const topArtists = await db.query<{
@@ -309,6 +315,7 @@ router.get('/catalog/home', optionalAuth, async (req: AuthenticatedRequest, res)
       trackCount: Number(m.track_count ?? 0),
     })),
     internationalTracks,
+    fullTracks,
     sync,
     chartsUpdatedAt: sync.lastSyncAt || new Date().toISOString(),
   });
@@ -543,6 +550,61 @@ router.post('/catalog/import-provider-track', async (req, res) => {
 });
 
 /** Liên kết nghe đầy đủ: Deezer / Apple / Spotify (nếu có khoá API, không thì link tìm kiếm). */
+const lyricsCache = new Map<string, { at: number; data: { plain: string | null; synced: string | null } }>();
+
+function cleanForLyrics(title: string): string {
+  return title
+    .replace(/\s*[([][^)\]]*(feat|ft\.|with|remaster|live|version|prod|radio|edit)[^)\]]*[)\]]/gi, '')
+    .replace(/\s+-\s+(remaster|single|radio|live|from).*$/i, '')
+    .trim();
+}
+
+/** Lời bài hát từ LRCLIB (cộng đồng, miễn phí, không cần khoá). */
+router.get('/tracks/:id/lyrics', async (req, res) => {
+  const db = await getDb();
+  const row = await db.get<{ title: string; artist_name: string; full_duration_sec: number | null; duration_sec: number }>(
+    `SELECT t.title, t.full_duration_sec, t.duration_sec, a.name AS artist_name
+     FROM tracks t JOIN artists a ON a.id = t.artist_id WHERE t.id = ?`,
+    [req.params.id],
+  );
+  if (!row) {
+    res.status(404).json({ error: 'Track not found' });
+    return;
+  }
+  const cached = lyricsCache.get(req.params.id);
+  if (cached && Date.now() - cached.at < 6 * 3600_000) {
+    res.json({ ...cached.data, source: 'LRCLIB' });
+    return;
+  }
+
+  const title = cleanForLyrics(row.title);
+  const artist = row.artist_name;
+  const dur = row.full_duration_sec || row.duration_sec;
+  let found: { plainLyrics?: string | null; syncedLyrics?: string | null } | null = null;
+  try {
+    found = await fetchJson(
+      `https://lrclib.net/api/get?track_name=${encodeURIComponent(title)}&artist_name=${encodeURIComponent(artist)}&duration=${dur}`,
+      { retries: 0, timeoutMs: 6000 },
+    );
+  } catch {
+    /* thử tìm kiếm */
+  }
+  if (!found || (!found.plainLyrics && !found.syncedLyrics)) {
+    try {
+      const list = await fetchJson<any[]>(
+        `https://lrclib.net/api/search?track_name=${encodeURIComponent(title)}&artist_name=${encodeURIComponent(artist)}`,
+        { retries: 0, timeoutMs: 6000 },
+      );
+      found = (Array.isArray(list) ? list : []).find((x) => x?.plainLyrics || x?.syncedLyrics) || null;
+    } catch {
+      found = null;
+    }
+  }
+  const data = { plain: found?.plainLyrics || null, synced: found?.syncedLyrics || null };
+  lyricsCache.set(req.params.id, { at: Date.now(), data });
+  res.json({ ...data, source: 'LRCLIB' });
+});
+
 router.get('/tracks/:id/links', async (req, res) => {
   const db = await getDb();
   const row = await db.get<{
