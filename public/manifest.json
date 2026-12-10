@@ -1,0 +1,17 @@
+{
+  "name": "MUNICTRIS — Every Sound Has a Name",
+  "short_name": "MUNICTRIS",
+  "description": "Next Generation Free Music Streaming Platform founded by NM TRISTAN.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#030306",
+  "theme_color": "#8B5CF6",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

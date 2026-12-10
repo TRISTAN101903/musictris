@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" fill="none">
+  <defs>
+    <linearGradient id="munictris-fav" x1="12" y1="16" x2="116" y2="112" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#8B5CF6"/>
+      <stop offset="52%" stop-color="#EC4899"/>
+      <stop offset="100%" stop-color="#06B6D4"/>
+    </linearGradient>
+  </defs>
+  <rect width="128" height="128" rx="30" fill="#030306"/>
+  <rect x="2" y="2" width="124" height="124" rx="28" stroke="url(#munictris-fav)" stroke-opacity="0.6" stroke-width="3"/>
+  <rect x="27" y="34" width="11" height="60" rx="5.5" fill="url(#munictris-fav)"/>
+  <path d="M34 40L64 76L94 40" stroke="#FFFFFF" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M47 68L64 88L81 68" stroke="url(#munictris-fav)" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="90" y="34" width="11" height="60" rx="5.5" fill="url(#munictris-fav)"/>
+  <circle cx="64" cy="33" r="6" fill="#06B6D4"/>
+</svg>
