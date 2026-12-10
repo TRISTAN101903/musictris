@@ -2,6 +2,7 @@ import React from 'react';
 import { BrowserRouter, Route, Routes } from 'react-router-dom';
 import { AppShell } from './components/AppShell';
 import { AuthModal } from './components/AuthModal';
+import { IntroSplash } from './components/IntroSplash';
 import { AuthProvider } from './context/AuthContext';
 import { PlayerProvider } from './context/PlayerContext';
 import { AdminDashboardPage } from './pages/AdminDashboardPage';
@@ -37,6 +38,7 @@ export function App() {
             </Routes>
           </AppShell>
           <AuthModal />
+          <IntroSplash />
         </PlayerProvider>
       </AuthProvider>
     </BrowserRouter>

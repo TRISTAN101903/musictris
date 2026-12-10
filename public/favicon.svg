@@ -1,16 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" fill="none">
-  <defs>
-    <linearGradient id="munictris-fav" x1="12" y1="16" x2="116" y2="112" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#8B5CF6"/>
-      <stop offset="52%" stop-color="#EC4899"/>
-      <stop offset="100%" stop-color="#06B6D4"/>
-    </linearGradient>
-  </defs>
-  <rect width="128" height="128" rx="30" fill="#030306"/>
-  <rect x="2" y="2" width="124" height="124" rx="28" stroke="url(#munictris-fav)" stroke-opacity="0.6" stroke-width="3"/>
-  <rect x="27" y="34" width="11" height="60" rx="5.5" fill="url(#munictris-fav)"/>
-  <path d="M34 40L64 76L94 40" stroke="#FFFFFF" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M47 68L64 88L81 68" stroke="url(#munictris-fav)" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
-  <rect x="90" y="34" width="11" height="60" rx="5.5" fill="url(#munictris-fav)"/>
-  <circle cx="64" cy="33" r="6" fill="#06B6D4"/>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128"><rect width="128" height="128" rx="28" fill="#0b0b0e"/><g transform="translate(14 12) scale(.78)"><path d="M64 8C71 29 98 43 98 76C98 98 83 117 64 117C45 117 30 98 30 76C30 61 38 51 45 42C46 53 51 58 56 58C53 39 57 23 64 8Z" fill="#ff5a1f"/><rect x="47" y="80" width="9" height="22" rx="4.5" fill="#0b0b0e"/><rect x="59.5" y="62" width="9" height="40" rx="4.5" fill="#0b0b0e"/><rect x="72" y="73" width="9" height="29" rx="4.5" fill="#0b0b0e"/></g></svg>

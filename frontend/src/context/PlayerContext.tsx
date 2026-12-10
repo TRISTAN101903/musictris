@@ -363,6 +363,16 @@ export const PlayerProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         setDuration(audio.duration);
       }
 
+      // Nhỏ dần ở 1,5 giây cuối và to dần ở 0,6 giây đầu để chuyển bài êm tai
+      {
+        const t = audio.currentTime;
+        const d = audio.duration;
+        let f = 1;
+        if (Number.isFinite(d) && d > 4 && d - t < 1.5) f = Math.max(0, (d - t) / 1.5);
+        else if (t < 0.6) f = Math.max(0.3, t / 0.6);
+        audio.volume = Math.min(1, Math.max(0, volume * f));
+      }
+
       if (!audio.paused && currentTrack) {
         const now = Date.now();
         const delta = Math.min(2000, now - lastTickRef.current);
