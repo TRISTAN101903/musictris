@@ -118,7 +118,7 @@ export const ChartsPage: React.FC = () => {
           ))}
         </div>
       ) : (
-        <div className="grid gap-x-4 lg:grid-cols-2">
+        <div className="grid grid-cols-1 gap-x-4 lg:grid-cols-2">
           {tracks.map((tr, idx) => (
             <TrackRow
               key={tr.id}

@@ -147,7 +147,7 @@ router.get('/catalog/home', optionalAuth, async (req: AuthenticatedRequest, res)
   const allTrackRows = await db.query<RawTrackRow>(
     `${BASE_TRACK_SELECT} WHERE t.allow_stream = 1 AND t.copyright_status != 'suspended'
      ORDER BY t.is_featured DESC, (t.chart_position IS NULL) ASC, t.chart_position ASC, t.created_at DESC
-     LIMIT 400`,
+     LIMIT 700`,
   );
   const allTracks = await hydrateTracks(db, allTrackRows);
 

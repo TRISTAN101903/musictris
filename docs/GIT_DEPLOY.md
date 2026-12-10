@@ -27,7 +27,7 @@ git add . && git commit -m "mô tả thay đổi" && git push
 
 ## 3. Deploy lên Render (miễn phí)
 1. Render > New > **Blueprint** > chọn repo (đọc `render.yaml`), hoặc New > Web Service với:
-   - Build: `npm run install:all && npm run build`
+   - Build: `npm install --include=dev --prefix backend && npm install --include=dev --prefix frontend && npm run build`
    - Start: `NODE_ENV=production npm start`
    - Biến môi trường: `NODE_VERSION=22.13.0`, `JWT_SECRET=<chuỗi ngẫu nhiên dài>`
 2. Mỗi lần `git push`, Render tự build và deploy lại.

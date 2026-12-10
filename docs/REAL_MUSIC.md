@@ -60,3 +60,11 @@ Muốn đổi màu: sửa `frontend/tailwind.config.js` (mục `colors`).
 pkg install nano
 nano frontend/src/pages/HomePage.tsx   # Vite tự tải lại khi lưu
 ```
+
+## Mở rộng kho nhạc (nạp thêm)
+
+Sau lần đồng bộ chính, app tự nạp thêm nền: bảng xếp hạng 7 thể loại (pop, rap, rock, dance, alternative, electro, châu Á) và ~25 bài nổi bật của ~110 nghệ sĩ Việt + quốc tế.
+Danh sách nghệ sĩ nằm trong `backend/src/realCatalog/expand.ts` (mảng `VN_ARTISTS`, `WORLD_ARTISTS`) — sửa bằng `nano` rồi chạy lại. Tắt bằng `REAL_CATALOG_EXPAND=false`.
+Chạy tay: `npm run sync` (xong sẽ nạp thêm luôn). Tìm kiếm trong app cũng tự nạp bất kỳ bài nào bạn gõ.
+
+Ghi chú về `zmb3/spotify`: đó là thư viện Go, không dùng trực tiếp được trong app Node này. Phần gọi API Spotify tương đương đã có sẵn ở `spotify.ts` (tùy chọn, chỉ lấy thông tin/liên kết, không phát nhạc).

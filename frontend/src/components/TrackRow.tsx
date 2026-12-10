@@ -23,7 +23,7 @@ export const TrackRow: React.FC<{
 
   return (
     <div
-      className={`group flex items-center gap-3 rounded-lg px-2.5 py-2 transition ${
+      className={`group flex w-full min-w-0 items-center gap-3 rounded-lg px-2.5 py-2 transition ${
         isCurrent ? 'bg-white/10' : 'hover:bg-white/5'
       }`}
     >

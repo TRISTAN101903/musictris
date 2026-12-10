@@ -12,7 +12,8 @@
  */
 import type { DatabaseAdapter } from '../db/connection.js';
 import { VERIFIED_SEED_TRACKS } from '../db/seed.js';
-import { chartCountry, keepCreativeCommonsSeed, syncMaxAgeHours } from './config.js';
+import { chartCountry, isExpandEnabled, keepCreativeCommonsSeed, syncMaxAgeHours } from './config.js';
+import { expandCatalog } from './expand.js';
 import {
   DEEZER_GENRES,
   dzChartTracks,
@@ -418,11 +419,20 @@ export function isSyncRunning(): boolean {
   return running !== null;
 }
 
-export function syncRealCatalog(db: DatabaseAdapter): Promise<SyncStats> {
+export function syncRealCatalog(db: DatabaseAdapter, opts: { expand?: boolean } = {}): Promise<SyncStats> {
   if (running) return running;
-  running = doSync(db).finally(() => {
-    running = null;
-  });
+  const wantExpand = opts.expand ?? isExpandEnabled();
+  running = doSync(db)
+    .then((stats) => {
+      // Mở rộng kho nhạc ở nền: không giữ trạng thái "đang đồng bộ" của trang chủ
+      if (wantExpand) {
+        void expandCatalog(db).catch((err) => console.warn('[MUNICTRIS] Mở rộng kho nhạc lỗi:', err?.message || err));
+      }
+      return stats;
+    })
+    .finally(() => {
+      running = null;
+    });
   return running;
 }
 

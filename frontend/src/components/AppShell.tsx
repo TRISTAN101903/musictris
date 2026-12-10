@@ -97,7 +97,7 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
         </p>
       </aside>
 
-      <div className="md:pl-60">
+      <div className="min-w-0 md:pl-60">
         <header className="sticky top-0 z-30 border-b border-white/5 bg-amoled/95 backdrop-blur">
           <div className="mx-auto flex max-w-6xl items-center gap-3 px-4 py-3 sm:px-6">
             <Link to="/" className="shrink-0 md:hidden" aria-label="MUNICTRIS">
@@ -149,7 +149,7 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
         </header>
 
         <main
-          className={`mx-auto max-w-6xl px-4 pt-5 sm:px-6 ${
+          className={`mx-auto w-full min-w-0 max-w-6xl px-4 pt-5 sm:px-6 ${
             currentTrack ? 'pb-48 md:pb-32' : 'pb-28 md:pb-12'
           }`}
         >

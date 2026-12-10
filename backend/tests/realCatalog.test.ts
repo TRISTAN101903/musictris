@@ -18,6 +18,7 @@ import { clearDeezerPreviewCache } from '../src/realCatalog/deezer.js';
 process.env.REAL_CATALOG_ENABLED = 'true';
 process.env.REAL_CATALOG_AUTO_SYNC = 'false';
 process.env.KEEP_CC_SEED = 'false';
+process.env.REAL_CATALOG_EXPAND = 'false';
 
 const realFetch = globalThis.fetch;
 let offline = false;

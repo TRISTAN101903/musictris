@@ -197,7 +197,7 @@ export const HomePage: React.FC = () => {
         subtitle={`Cập nhật ${new Date(updated).toLocaleString('vi-VN', { dateStyle: 'short', timeStyle: 'short' })} · nguồn Apple Music & Deezer`}
         to="/charts"
       >
-        <div className="grid gap-x-4 lg:grid-cols-2">
+        <div className="grid grid-cols-1 gap-x-4 lg:grid-cols-2">
           {topChart.map((track, idx) => (
             <TrackRow
               key={track.id}

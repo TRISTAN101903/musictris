@@ -42,3 +42,8 @@ export function spotifyCredentials(): { id: string; secret: string } | null {
   const secret = (process.env.SPOTIFY_CLIENT_SECRET || '').trim();
   return id && secret ? { id, secret } : null;
 }
+
+/** Sau đồng bộ chính, nạp thêm nhạc của ~100 nghệ sĩ ở nền (mặc định: bật). */
+export function isExpandEnabled(): boolean {
+  return flag('REAL_CATALOG_EXPAND', true);
+}

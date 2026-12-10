@@ -14,6 +14,7 @@ import { verifyCreativeCommonsOrDirectLicense } from '../src/providers/licensePo
 // Test cũ dựa trên bộ nhạc CC seed: tắt gọi mạng nhạc thật (Deezer/Apple) khi chạy test
 process.env.REAL_CATALOG_ENABLED = 'false';
 process.env.REAL_CATALOG_AUTO_SYNC = 'false';
+process.env.REAL_CATALOG_EXPAND = 'false';
 
 function createSyntheticWavBuffer(freqs: number[], durationSec = 5, sampleRate = 44100): Buffer {
   const numSamples = Math.floor(durationSec * sampleRate);

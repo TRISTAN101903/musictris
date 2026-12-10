@@ -1,3 +1,4 @@
+# Deploy lên Render từ GitHub: New + > Blueprint > chọn repo này.
 services:
   - type: web
     name: munictris
