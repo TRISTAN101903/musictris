@@ -66,3 +66,8 @@ export function qualityLabel(quality: string): string {
       return 'AUTO';
   }
 }
+
+/** Độ dài hiển thị trong danh sách: ưu tiên độ dài bài đầy đủ (bản phát thử chỉ 30 giây). */
+export function displayDuration(track: { durationSec: number; fullDurationSec?: number | null }): string {
+  return formatDuration(track.fullDurationSec || track.durationSec);
+}

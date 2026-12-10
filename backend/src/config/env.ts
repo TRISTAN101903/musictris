@@ -34,6 +34,7 @@ export const env = {
   localStorageDir: resolveFromRoot(process.env.LOCAL_STORAGE_DIR, 'backend/storage'),
   jamendoClientId: process.env.JAMENDO_CLIENT_ID || '',
   internetArchiveEnabled: process.env.INTERNET_ARCHIVE_ENABLED !== 'false',
+  // Nhạc thật (Deezer / Apple Music / Spotify tùy chọn): xem src/realCatalog/config.ts
   acoustidApiKey: process.env.ACOUSTID_API_KEY || '',
   auddApiToken: process.env.AUDD_API_TOKEN || '',
   adminBootstrapEmail: process.env.ADMIN_BOOTSTRAP_EMAIL || '',

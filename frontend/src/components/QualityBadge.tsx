@@ -1,33 +1,27 @@
 import React from 'react';
 import type { Track } from '../types/music';
 
-export const QualityBadge: React.FC<{ track: Pick<Track, 'maxQuality' | 'audioFormat' | 'bitDepth' | 'sampleRateHz' | 'bitrateKbps'> }> = ({
-  track,
-}) => {
+type BadgeTrack = Pick<Track, 'maxQuality' | 'audioFormat' | 'bitDepth' | 'sampleRateHz' | 'bitrateKbps'> & {
+  previewOnly?: boolean;
+};
+
+const base = 'inline-flex items-center rounded px-1.5 py-0.5 text-[10px] font-semibold leading-none';
+
+/** Huy hiệu nhỏ, trung thực: bản nghe thử 30s thì ghi rõ, không gắn nhãn chất lượng không có thật. */
+export const QualityBadge: React.FC<{ track: BadgeTrack }> = ({ track }) => {
+  if (track.previewOnly) {
+    return <span className={`${base} bg-white/10 text-zinc-200`}>Nghe thử 30s</span>;
+  }
   if (track.maxQuality === 'hi_res') {
-    return (
-      <span className="inline-flex items-center gap-1 rounded-md border border-cyan-400/40 bg-cyan-500/15 px-1.5 py-0.5 font-mono text-[10px] font-bold tracking-wider text-cyan-300">
-        HI-RES {track.bitDepth ? `${track.bitDepth}B` : ''}
-      </span>
-    );
+    return <span className={`${base} bg-white text-zinc-950`}>Hi-Res{track.bitDepth ? ` ${track.bitDepth}-bit` : ''}</span>;
   }
   if (track.maxQuality === 'lossless') {
-    return (
-      <span className="inline-flex items-center gap-1 rounded-md border border-purple-400/40 bg-purple-electric/15 px-1.5 py-0.5 font-mono text-[10px] font-bold tracking-wider text-purple-200">
-        FLAC LOSSLESS
-      </span>
-    );
-  }
-  if (track.maxQuality === 'high') {
-    return (
-      <span className="inline-flex items-center gap-1 rounded-md border border-pink-neon/35 bg-pink-neon/10 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-pink-200">
-        HQ {track.bitrateKbps ? `${track.bitrateKbps}K` : track.audioFormat}
-      </span>
-    );
+    return <span className={`${base} bg-white/90 text-zinc-950`}>Lossless</span>;
   }
   return (
-    <span className="inline-flex items-center rounded-md border border-white/15 bg-white/5 px-1.5 py-0.5 font-mono text-[10px] text-slate-300">
-      {track.audioFormat} {track.bitrateKbps ? `${track.bitrateKbps}K` : ''}
+    <span className={`${base} bg-white/10 text-zinc-300`}>
+      {track.audioFormat}
+      {track.bitrateKbps ? ` ${track.bitrateKbps}k` : ''}
     </span>
   );
 };

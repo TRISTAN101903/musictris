@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import type { DatabaseAdapter } from '../db/connection.js';
+import { resolveDeezerPreview } from '../realCatalog/deezer.js';
 import { createId } from '../utils/crypto.js';
 import {
   computeAudioFingerprint,
@@ -45,6 +46,13 @@ export async function indexTrackFingerprintFromSource(
   sourcePathOrUrl: string,
 ): Promise<boolean> {
   try {
+    // Nguồn Deezer lưu dạng "deezer:<id>" (URL preview hết hạn) -> lấy URL mới trước khi tải
+    if (sourcePathOrUrl.startsWith('deezer:')) {
+      const fresh = await resolveDeezerPreview(sourcePathOrUrl.slice('deezer:'.length));
+      if (!fresh) return false;
+      sourcePathOrUrl = fresh;
+    }
+
     if (!sourcePathOrUrl.startsWith('http://') && !sourcePathOrUrl.startsWith('https://')) {
       if (!fs.existsSync(sourcePathOrUrl)) return false;
       const fp = await extractFingerprintFromFile(sourcePathOrUrl);

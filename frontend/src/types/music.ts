@@ -44,6 +44,11 @@ export interface Track {
   isFeatured: boolean;
   isNewRelease: boolean;
   chartRegion: string;
+  chartPosition?: number | null;
+  previewOnly?: boolean;
+  fullDurationSec?: number | null;
+  externalUrl?: string | null;
+  isrc?: string | null;
   validPlays: number;
   streamEndpoint: string;
   downloadEndpoint: string | null;

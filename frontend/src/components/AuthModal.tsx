@@ -181,7 +181,7 @@ export const AuthModal: React.FC = () => {
           <button
             disabled={submitting}
             type="submit"
-            className="w-full rounded-xl bg-gradient-to-r from-purple-electric via-pink-neon to-cyan-prism py-3 text-sm font-bold text-white shadow-glow transition hover:opacity-95 disabled:opacity-60"
+            className="w-full rounded-xl bg-white hover:bg-zinc-200 py-3 text-sm font-bold text-zinc-950 transition hover:opacity-95 disabled:opacity-60"
           >
             {submitting
               ? 'Đang xử lý...'

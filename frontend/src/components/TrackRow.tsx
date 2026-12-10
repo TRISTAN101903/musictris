@@ -1,7 +1,7 @@
 import React from 'react';
-import { Download, Flag, Heart, ListPlus, Pause, Play, ShieldCheck } from 'lucide-react';
+import { Download, Flag, Heart, ListPlus, Pause, Play } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import { formatDuration } from '../api/client';
+import { displayDuration } from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import { usePlayer } from '../context/PlayerContext';
 import type { Track } from '../types/music';
@@ -23,22 +23,14 @@ export const TrackRow: React.FC<{
 
   return (
     <div
-      className={`group flex items-center gap-3 rounded-xl border px-3 py-2.5 transition ${
-        isCurrent
-          ? 'border-purple-electric/50 bg-purple-electric/10'
-          : 'border-white/5 bg-obsidian/70 hover:border-white/15 hover:bg-surface/80'
+      className={`group flex items-center gap-3 rounded-lg px-2.5 py-2 transition ${
+        isCurrent ? 'bg-white/10' : 'hover:bg-white/5'
       }`}
     >
       {typeof rank === 'number' && (
         <div
-          className={`w-6 shrink-0 text-center font-mono text-sm font-bold ${
-            rank === 1
-              ? 'text-cyan-300'
-              : rank === 2
-              ? 'text-pink-neon'
-              : rank === 3
-              ? 'text-purple-300'
-              : 'text-slate-500'
+          className={`w-6 shrink-0 text-center text-sm font-bold tabular-nums ${
+            rank <= 3 ? 'text-white' : 'text-zinc-500'
           }`}
         >
           {rank}
@@ -47,15 +39,15 @@ export const TrackRow: React.FC<{
 
       <button
         onClick={() => (isCurrent ? void togglePlay() : void playTrack(track, queue, index))}
-        className="relative h-12 w-12 shrink-0 overflow-hidden rounded-lg bg-surface"
+        className="relative h-12 w-12 shrink-0 overflow-hidden rounded-md bg-surface"
       >
         <img
-          src={track.coverUrl || '/covers/hub-indie.svg'}
+          src={track.coverUrl || '/covers/placeholder.svg'}
           alt={track.title}
           loading="lazy"
           className="h-full w-full object-cover"
           onError={(e) => {
-            (e.currentTarget as HTMLImageElement).src = '/covers/hub-indie.svg';
+            (e.currentTarget as HTMLImageElement).src = '/covers/placeholder.svg';
           }}
         />
         <div
@@ -64,7 +56,7 @@ export const TrackRow: React.FC<{
           }`}
         >
           {isCurrent && isPlaying ? (
-            <Pause className="h-4 w-4 text-cyan-300 fill-current" />
+            <Pause className="h-4 w-4 fill-current text-white" />
           ) : (
             <Play className="h-4 w-4 text-white fill-current translate-x-0.5" />
           )}
@@ -73,7 +65,7 @@ export const TrackRow: React.FC<{
 
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-2">
-          <span className={`truncate text-sm font-semibold ${isCurrent ? 'text-cyan-300' : 'text-white'}`}>
+          <span className={`truncate text-sm font-semibold ${isCurrent ? 'text-purple-electric' : 'text-white'}`}>
             {track.title}
           </span>
           <span className="hidden sm:inline-flex">
@@ -84,20 +76,18 @@ export const TrackRow: React.FC<{
           <Link to={`/artist/${track.artistId}`} className="truncate hover:text-white">
             {track.artistName}
           </Link>
-          <span>•</span>
-          <span className="truncate">{track.genre}</span>
-          <span className="hidden md:inline-flex items-center gap-1 text-[10px] text-emerald-400/90">
-            <ShieldCheck className="h-3 w-3" /> {track.licenseName}
-          </span>
-          <span className="hidden lg:inline font-mono text-[10px] text-slate-500">
-            {track.validPlays} lượt nghe hợp lệ
-          </span>
+          {track.albumTitle && (
+            <>
+              <span className="hidden md:inline">•</span>
+              <span className="hidden truncate md:inline">{track.albumTitle}</span>
+            </>
+          )}
         </div>
       </div>
 
       <div className="flex items-center gap-1 sm:gap-2">
-        <span className="hidden sm:block font-mono text-xs text-slate-400 mr-1">
-          {formatDuration(track.durationSec)}
+        <span className="mr-1 hidden text-xs tabular-nums text-slate-400 sm:block">
+          {displayDuration(track)}
         </span>
         <button
           onClick={() => void toggleFavorite(track)}
@@ -127,7 +117,7 @@ export const TrackRow: React.FC<{
         {onDownload && track.allowDownload && (
           <button
             onClick={() => onDownload(track)}
-            className="rounded-lg p-1.5 text-cyan-300 transition hover:bg-cyan-500/15"
+            className="rounded-lg p-1.5 text-slate-300 transition hover:bg-white/10 hover:text-white"
             title="Tải nghe Offline"
           >
             <Download className="h-4 w-4" />

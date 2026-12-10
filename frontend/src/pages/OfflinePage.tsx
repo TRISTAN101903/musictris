@@ -123,7 +123,7 @@ export const OfflinePage: React.FC = () => {
             >
               <div className="flex min-w-0 flex-1 items-center gap-3">
                 <img
-                  src={d.track.coverUrl || '/covers/hub-indie.svg'}
+                  src={d.track.coverUrl || '/covers/placeholder.svg'}
                   alt={d.track.title}
                   className="h-12 w-12 rounded-xl object-cover"
                 />
@@ -145,7 +145,7 @@ export const OfflinePage: React.FC = () => {
                   {d.status === 'downloading' && (
                     <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-white/10">
                       <div
-                        className="h-full bg-gradient-to-r from-purple-electric to-cyan-prism transition-all"
+                        className="h-full bg-purple-electric transition-all"
                         style={{ width: `${d.progress}%` }}
                       />
                     </div>
@@ -163,7 +163,7 @@ export const OfflinePage: React.FC = () => {
                         offlineReadyTracks.findIndex((t) => t.id === d.trackId),
                       )
                     }
-                    className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-purple-electric to-pink-neon px-3.5 py-2 text-xs font-bold text-white"
+                    className="inline-flex items-center gap-1.5 rounded-xl bg-white hover:bg-zinc-200 px-3.5 py-2 text-xs font-bold text-zinc-950"
                   >
                     <Play className="h-3.5 w-3.5 fill-current" /> Phát Offline
                   </button>
@@ -215,7 +215,7 @@ export const OfflinePage: React.FC = () => {
                 >
                   <div className="flex min-w-0 items-center gap-3">
                     <img
-                      src={tr.coverUrl || '/covers/hub-indie.svg'}
+                      src={tr.coverUrl || '/covers/placeholder.svg'}
                       alt={tr.title}
                       className="h-11 w-11 rounded-lg object-cover"
                     />

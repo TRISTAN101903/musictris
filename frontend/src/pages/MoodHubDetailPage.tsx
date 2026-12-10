@@ -56,7 +56,7 @@ export const MoodHubDetailPage: React.FC = () => {
           {tracks[0] && (
             <button
               onClick={() => void playTrack(tracks[0], tracks, 0)}
-              className="inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-purple-electric to-pink-neon px-5 py-2.5 text-sm font-bold text-white shadow-glow"
+              className="inline-flex items-center gap-2 rounded-full bg-white hover:bg-zinc-200 px-5 py-2.5 text-sm font-bold text-zinc-950"
             >
               <Play className="h-4 w-4 fill-current" /> Phát toàn bộ Hub ({tracks.length} bài)
             </button>
@@ -92,7 +92,7 @@ export const MoodHubDetailPage: React.FC = () => {
                 className="flex items-center gap-3 rounded-2xl border border-white/10 bg-obsidian p-3 hover:border-purple-electric/40"
               >
                 <img
-                  src={a.avatarUrl || '/covers/hub-indie.svg'}
+                  src={a.avatarUrl || '/covers/placeholder.svg'}
                   alt={a.name}
                   className="h-11 w-11 rounded-full object-cover"
                 />
@@ -116,7 +116,7 @@ export const MoodHubDetailPage: React.FC = () => {
                 to={`/playlist/${pl.shareSlug || pl.id}`}
                 className="rounded-2xl border border-white/10 bg-obsidian p-3 hover:border-pink-neon/50"
               >
-                <img src={pl.coverUrl || '/covers/hub-edm.svg'} alt={pl.title} className="aspect-[16/10] w-full rounded-xl object-cover" />
+                <img src={pl.coverUrl || '/covers/placeholder.svg'} alt={pl.title} className="aspect-[16/10] w-full rounded-xl object-cover" />
                 <div className="mt-2 font-bold text-sm text-white">{pl.title}</div>
               </Link>
             ))}

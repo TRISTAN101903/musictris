@@ -1,15 +1,18 @@
 import type { DatabaseAdapter } from '../db/connection.js';
+import { DeezerProvider } from './deezerProvider.js';
 import { InternetArchiveProvider } from './internetArchiveProvider.js';
 import { JamendoProvider } from './jamendoProvider.js';
 import { LocalUploadProvider } from './localUploadProvider.js';
 import type { MusicProviderAdapter, ProviderHealth } from './types.js';
 
 const localUpload = new LocalUploadProvider();
+const deezer = new DeezerProvider();
 const internetArchive = new InternetArchiveProvider();
 const jamendo = new JamendoProvider();
 
 export const providerAdapters: MusicProviderAdapter[] = [
   localUpload,
+  deezer,
   internetArchive,
   jamendo,
 ];

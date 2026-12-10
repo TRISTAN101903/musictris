@@ -41,6 +41,10 @@ npm run dev
 
 Mở trình duyệt Chrome trên điện thoại và truy cập: `http://localhost:5173` (hoặc build production `npm run build && npm start` tại `http://localhost:4000`).
 
+## 2b. Nhạc thật trên Termux
+
+Cần có mạng. Server tự lấy nhạc thật khi khởi động (30–60 giây lần đầu); hoặc chạy tay `npm run sync`. Chi tiết: [REAL_MUSIC.md](REAL_MUSIC.md). Sửa giao diện trực tiếp bằng `nano frontend/src/...`, Vite tự tải lại.
+
 ## 3. Đưa dự án MUNICTRIS lên GitHub bằng Termux
 
 **Quan trọng:** Đảm bảo bạn không commit `.env` hoặc dữ liệu database cục bộ (`.gitignore` đã tự động loại trừ sẵn).

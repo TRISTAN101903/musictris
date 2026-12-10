@@ -82,7 +82,19 @@ CREATE TABLE IF NOT EXISTS tracks (
   is_new_release INTEGER NOT NULL DEFAULT 0,
   chart_region TEXT NOT NULL DEFAULT 'global' CHECK (chart_region IN ('vn', 'global', 'kpop', 'vpop', 'rap_viet')),
   uploaded_by_user_id TEXT REFERENCES users(id) ON DELETE SET NULL,
+  -- Nhạc thật (Deezer / Apple Music): chỉ phát bản nghe thử, kèm link bài đầy đủ
+  external_url TEXT,
+  full_duration_sec INTEGER,
+  isrc TEXT,
+  chart_position INTEGER,
+  preview_only INTEGER NOT NULL DEFAULT 0,
   created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE TABLE IF NOT EXISTS app_meta (
+  key TEXT PRIMARY KEY,
+  value TEXT NOT NULL,
+  updated_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
 
 CREATE TABLE IF NOT EXISTS track_sources (

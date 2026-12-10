@@ -102,7 +102,7 @@ export const PlaylistPickerModal: React.FC<{
           />
           <button
             type="submit"
-            className="flex items-center gap-1 rounded-xl bg-gradient-to-r from-purple-electric to-pink-neon px-4 py-2 text-xs font-bold text-white"
+            className="flex items-center gap-1 rounded-xl bg-white hover:bg-zinc-200 px-4 py-2 text-xs font-bold text-zinc-950"
           >
             <Plus className="h-4 w-4" /> Tạo
           </button>

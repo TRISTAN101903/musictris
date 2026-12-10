@@ -1,31 +1,38 @@
+import colors from 'tailwindcss/colors';
+
 /** @type {import('tailwindcss').Config} */
 export default {
   content: ['./index.html', './src/**/*.{js,ts,jsx,tsx}'],
   theme: {
     extend: {
       colors: {
-        amoled: '#030306',
-        obsidian: '#0A0A12',
-        surface: '#121220',
-        purple: {
-          electric: '#8B5CF6',
-        },
-        pink: {
-          neon: '#EC4899',
-        },
+        // Nền: đen ấm, phẳng (không còn xanh-tím neon)
+        amoled: '#0b0b0e',
+        obsidian: '#141418',
+        surface: '#1c1c22',
+        // Một màu nhấn duy nhất (tím dịu). Các tên cũ giữ lại để không phải sửa hàng trăm chỗ.
+        purple: { electric: '#9b8afb' },
+        pink: { neon: '#e8788a', 200: '#f6cfd6' },
         cyan: {
-          prism: '#06B6D4',
+          prism: '#9b8afb',
+          200: '#ddd7ff',
+          300: '#c3baff',
+          400: '#ab9efc',
+          500: '#9b8afb',
+          600: '#8070e6',
         },
+        // Xám trung tính thay cho slate xanh
+        slate: colors.zinc,
       },
       fontFamily: {
-        display: ['"Space Grotesk"', 'Inter', 'system-ui', 'sans-serif'],
-        sans: ['"Plus Jakarta Sans"', 'Inter', 'system-ui', 'sans-serif'],
-        mono: ['"JetBrains Mono"', 'monospace'],
+        display: ['"Be Vietnam Pro"', 'system-ui', 'sans-serif'],
+        sans: ['"Be Vietnam Pro"', 'system-ui', 'sans-serif'],
+        mono: ['ui-monospace', 'SFMono-Regular', 'Menlo', 'monospace'],
       },
       boxShadow: {
-        glow: '0 0 36px -8px rgba(139, 92, 246, 0.45)',
-        pinkGlow: '0 0 28px -6px rgba(236, 72, 153, 0.4)',
-        cyanGlow: '0 0 28px -6px rgba(6, 182, 212, 0.4)',
+        glow: '0 6px 20px -10px rgba(0, 0, 0, 0.7)',
+        pinkGlow: '0 6px 20px -10px rgba(0, 0, 0, 0.7)',
+        cyanGlow: '0 6px 20px -10px rgba(0, 0, 0, 0.7)',
       },
     },
   },

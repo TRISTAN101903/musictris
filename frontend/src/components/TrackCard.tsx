@@ -2,11 +2,10 @@ import React from 'react';
 import { motion } from 'framer-motion';
 import { Heart, Pause, Play, Plus } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import { formatDuration } from '../api/client';
+import { displayDuration } from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import { usePlayer } from '../context/PlayerContext';
 import type { Track } from '../types/music';
-import { QualityBadge } from './QualityBadge';
 
 export const TrackCard: React.FC<{
   track: Track;
@@ -27,28 +26,22 @@ export const TrackCard: React.FC<{
 
   return (
     <motion.div
-      whileHover={{ y: -3 }}
-      transition={{ duration: 0.18 }}
-      className="group relative flex w-[178px] shrink-0 snap-start flex-col rounded-2xl border border-white/10 bg-obsidian/90 p-3 transition-colors hover:border-purple-electric/50 hover:bg-surface/90 sm:w-auto"
+      className="group relative flex w-[160px] shrink-0 snap-start flex-col rounded-xl bg-obsidian p-3 transition-colors hover:bg-surface sm:w-auto"
     >
       <div className="relative aspect-square w-full overflow-hidden rounded-xl bg-surface">
         <img
-          src={track.coverUrl || '/covers/hub-indie.svg'}
+          src={track.coverUrl || '/covers/placeholder.svg'}
           alt={track.title}
           loading="lazy"
           className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
           onError={(e) => {
-            (e.currentTarget as HTMLImageElement).src = '/covers/hub-indie.svg';
+            (e.currentTarget as HTMLImageElement).src = '/covers/placeholder.svg';
           }}
         />
-        <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/15 to-transparent opacity-80" />
-        <div className="absolute left-2 top-2">
-          <QualityBadge track={track} />
-        </div>
         <button
           onClick={handlePlay}
           aria-label={isCurrent && isPlaying ? 'Pause' : 'Play'}
-          className="absolute bottom-2.5 right-2.5 flex h-10 w-10 items-center justify-center rounded-full bg-gradient-to-tr from-purple-electric via-pink-neon to-cyan-prism text-white shadow-glow transition-transform active:scale-95"
+          className="absolute bottom-2 right-2 flex h-10 w-10 items-center justify-center rounded-full bg-white text-zinc-950 opacity-100 shadow-lg transition active:scale-95 md:translate-y-1 md:opacity-0 md:group-hover:translate-y-0 md:group-hover:opacity-100"
         >
           {isCurrent && isPlaying ? <Pause className="h-4 w-4 fill-current" /> : <Play className="h-4 w-4 translate-x-0.5 fill-current" />}
         </button>
@@ -61,14 +54,14 @@ export const TrackCard: React.FC<{
           </h4>
           <Link
             to={`/artist/${track.artistId}`}
-            className="mt-0.5 block truncate text-xs text-slate-400 hover:text-cyan-300"
+            className="mt-0.5 block truncate text-xs text-slate-400 hover:text-white"
           >
             {track.artistName}
           </Link>
         </div>
 
         <div className="mt-2 flex items-center justify-between text-[11px] text-slate-400">
-          <span className="font-mono">{formatDuration(track.durationSec)}</span>
+          <span className="tabular-nums">{displayDuration(track)}</span>
           <div className="flex items-center gap-1.5">
             <button
               onClick={() => void toggleFavorite(track)}

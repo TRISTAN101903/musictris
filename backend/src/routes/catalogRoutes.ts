@@ -3,6 +3,10 @@ import { getDb, type DatabaseAdapter } from '../db/connection.js';
 import { optionalAuth, type AuthenticatedRequest } from '../middleware/auth.js';
 import { getProviderAdapter, providerAdapters } from '../providers/registry.js';
 import type { ProviderTrackResult } from '../providers/types.js';
+import { isRealCatalogEnabled } from '../realCatalog/config.js';
+import { importAlbumTracks, importArtistTop, searchAndImportReal } from '../realCatalog/importer.js';
+import { getSyncState } from '../realCatalog/sync.js';
+import { spotifyFindTrack, spotifySearchUrl } from '../realCatalog/spotify.js';
 import { createId } from '../utils/crypto.js';
 
 const router = Router();
@@ -41,6 +45,11 @@ interface RawTrackRow {
   chart_region: string;
   created_at: string;
   valid_plays?: number;
+  external_url?: string | null;
+  full_duration_sec?: number | null;
+  isrc?: string | null;
+  chart_position?: number | null;
+  preview_only?: number | null;
 }
 
 export async function hydrateTracks(db: DatabaseAdapter, rows: RawTrackRow[]) {
@@ -111,6 +120,11 @@ export async function hydrateTracks(db: DatabaseAdapter, rows: RawTrackRow[]) {
     isFeatured: Boolean(r.is_featured),
     isNewRelease: Boolean(r.is_new_release),
     chartRegion: r.chart_region,
+    chartPosition: r.chart_position ?? null,
+    previewOnly: Boolean(r.preview_only),
+    fullDurationSec: r.full_duration_sec ?? null,
+    externalUrl: r.external_url ?? null,
+    isrc: r.isrc ?? null,
     validPlays: Number(r.valid_plays ?? 0),
     streamEndpoint: `/api/stream/${r.id}`,
     downloadEndpoint: r.allow_download ? `/api/tracks/${r.id}/download` : null,
@@ -131,20 +145,32 @@ router.get('/catalog/home', optionalAuth, async (req: AuthenticatedRequest, res)
   const db = await getDb();
 
   const allTrackRows = await db.query<RawTrackRow>(
-    `${BASE_TRACK_SELECT} WHERE t.allow_stream = 1 AND t.copyright_status != 'suspended' ORDER BY t.is_featured DESC, t.created_at DESC`,
+    `${BASE_TRACK_SELECT} WHERE t.allow_stream = 1 AND t.copyright_status != 'suspended'
+     ORDER BY t.is_featured DESC, (t.chart_position IS NULL) ASC, t.chart_position ASC, t.created_at DESC
+     LIMIT 400`,
   );
   const allTracks = await hydrateTracks(db, allTrackRows);
 
+  // Bảng xếp hạng thật: theo thứ hạng của chart (nếu có), sau đó mới tới lượt nghe hợp lệ
+  const byChart = (a: (typeof allTracks)[number], b: (typeof allTracks)[number]) =>
+    (a.chartPosition ?? 9999) - (b.chartPosition ?? 9999) ||
+    b.validPlays - a.validPlays ||
+    Number(b.isFeatured) - Number(a.isFeatured);
+
   const vietnamCharts = [...allTracks]
     .filter((t) => t.chartRegion === 'vn' || t.chartRegion === 'vpop' || t.chartRegion === 'rap_viet')
-    .sort((a, b) => b.validPlays - a.validPlays || Number(b.isFeatured) - Number(a.isFeatured))
+    .sort(byChart)
     .slice(0, 10);
 
-  const newReleases = allTracks.filter((t) => t.isNewRelease).slice(0, 10);
+  const newReleases = allTracks.filter((t) => t.isNewRelease).slice(0, 12);
   const recommendedTracks = [...allTracks]
-    .sort((a, b) => Number(b.maxQuality === 'hi_res' || b.maxQuality === 'lossless') - Number(a.maxQuality === 'hi_res' || a.maxQuality === 'lossless'))
-    .slice(0, 10);
-  const internationalTracks = allTracks.filter((t) => t.chartRegion === 'global' || t.chartRegion === 'kpop').slice(0, 12);
+    .sort((a, b) => b.validPlays - a.validPlays || Number(b.isFeatured) - Number(a.isFeatured))
+    .slice(0, 12);
+  const internationalTracks = allTracks
+    .filter((t) => t.chartRegion === 'global' || t.chartRegion === 'kpop')
+    .sort(byChart)
+    .slice(0, 12);
+  const sync = await getSyncState(db).catch(() => ({ running: false, lastSyncAt: null, realTrackCount: 0 }));
 
   const topArtists = await db.query<{
     id: string;
@@ -161,8 +187,9 @@ router.get('/catalog/home', optionalAuth, async (req: AuthenticatedRequest, res)
             COALESCE((SELECT COUNT(*) FROM play_events pe JOIN tracks tr ON tr.id = pe.track_id WHERE tr.artist_id = a.id AND pe.is_valid_play = 1), 0) AS valid_plays,
             (SELECT COUNT(*) FROM tracks tr WHERE tr.artist_id = a.id AND tr.allow_stream = 1) AS track_count
      FROM artists a
+     WHERE EXISTS (SELECT 1 FROM tracks tr WHERE tr.artist_id = a.id AND tr.allow_stream = 1)
      ORDER BY valid_plays DESC, track_count DESC, a.name ASC
-     LIMIT 12`,
+     LIMIT 14`,
   );
 
   const featuredAlbums = await db.query<{
@@ -180,6 +207,7 @@ router.get('/catalog/home', optionalAuth, async (req: AuthenticatedRequest, res)
             (SELECT COUNT(*) FROM tracks t WHERE t.album_id = al.id AND t.allow_stream = 1) AS track_count
      FROM albums al
      JOIN artists a ON a.id = al.artist_id
+     WHERE EXISTS (SELECT 1 FROM tracks t WHERE t.album_id = al.id AND t.allow_stream = 1)
      ORDER BY al.release_year DESC, al.title ASC
      LIMIT 12`,
   );
@@ -193,7 +221,8 @@ router.get('/catalog/home', optionalAuth, async (req: AuthenticatedRequest, res)
     track_count: number;
   }>(
     `SELECT p.id, p.title, p.description, p.cover_url, p.share_slug,
-            (SELECT COUNT(*) FROM playlist_tracks pt WHERE pt.playlist_id = p.id) AS track_count
+            (SELECT COUNT(*) FROM playlist_tracks pt JOIN tracks tt ON tt.id = pt.track_id
+              WHERE pt.playlist_id = p.id AND tt.allow_stream = 1) AS track_count
      FROM playlists p
      WHERE p.is_featured = 1 AND p.is_public = 1
      ORDER BY p.created_at ASC`,
@@ -209,7 +238,8 @@ router.get('/catalog/home', optionalAuth, async (req: AuthenticatedRequest, res)
     sort_order: number;
     track_count: number;
   }>(
-    `SELECT mh.*, (SELECT COUNT(*) FROM mood_hub_tracks mht WHERE mht.mood_hub_id = mh.id) AS track_count
+    `SELECT mh.*, (SELECT COUNT(*) FROM mood_hub_tracks mht JOIN tracks tt ON tt.id = mht.track_id
+                    WHERE mht.mood_hub_id = mh.id AND tt.allow_stream = 1) AS track_count
      FROM mood_hubs mh
      ORDER BY mh.sort_order ASC`,
   );
@@ -279,7 +309,8 @@ router.get('/catalog/home', optionalAuth, async (req: AuthenticatedRequest, res)
       trackCount: Number(m.track_count ?? 0),
     })),
     internationalTracks,
-    chartsUpdatedAt: new Date().toISOString(),
+    sync,
+    chartsUpdatedAt: sync.lastSyncAt || new Date().toISOString(),
   });
 });
 
@@ -343,12 +374,25 @@ router.get('/search', async (req, res) => {
     return;
   }
 
+  // Nhạc thật: tìm trên Deezer rồi nhập luôn vào catalog để phát / yêu thích / thêm playlist.
+  // Lỗi mạng thì bỏ qua, vẫn trả kết quả trong DB.
+  if (isRealCatalogEnabled() && q.length >= 2) {
+    try {
+      await Promise.race([
+        searchAndImportReal(db, q, 20),
+        new Promise((_, reject) => setTimeout(() => reject(new Error('search import timeout')), 8000)),
+      ]);
+    } catch {
+      /* offline hoặc upstream lỗi: dùng dữ liệu đã có */
+    }
+  }
+
   const like = `%${q.toLowerCase()}%`;
   const trackRows = await db.query<RawTrackRow>(
     `${BASE_TRACK_SELECT}
      WHERE t.allow_stream = 1 AND t.copyright_status != 'suspended'
        AND (LOWER(t.title) LIKE ? OR LOWER(a.name) LIKE ? OR LOWER(t.genre) LIKE ? OR LOWER(COALESCE(al.title,'')) LIKE ?)
-     ORDER BY valid_plays DESC, t.is_featured DESC
+     ORDER BY valid_plays DESC, t.is_featured DESC, (t.chart_position IS NULL) ASC, t.chart_position ASC
      LIMIT 30`,
     [like, like, like, like],
   );
@@ -498,8 +542,48 @@ router.post('/catalog/import-provider-track', async (req, res) => {
   res.status(201).json({ track, imported: true });
 });
 
+/** Liên kết nghe đầy đủ: Deezer / Apple / Spotify (nếu có khoá API, không thì link tìm kiếm). */
+router.get('/tracks/:id/links', async (req, res) => {
+  const db = await getDb();
+  const row = await db.get<{
+    title: string;
+    isrc: string | null;
+    external_url: string | null;
+    provider_id: string;
+    artist_name: string;
+  }>(
+    `SELECT t.title, t.isrc, t.external_url, t.provider_id, a.name AS artist_name
+     FROM tracks t JOIN artists a ON a.id = t.artist_id WHERE t.id = ?`,
+    [req.params.id],
+  );
+  if (!row) {
+    res.status(404).json({ error: 'Track not found' });
+    return;
+  }
+  const spotify = await spotifyFindTrack({ isrc: row.isrc, title: row.title, artist: row.artist_name });
+  res.json({
+    source: row.provider_id,
+    sourceUrl: row.external_url,
+    spotify: spotify ? { url: spotify.url, embedUrl: spotify.embedUrl } : null,
+    spotifySearchUrl: spotifySearchUrl(row.title, row.artist_name),
+    previewOnly: row.provider_id === 'deezer' || row.provider_id === 'itunes',
+  });
+});
+
 router.get('/artists/:id', optionalAuth, async (req: AuthenticatedRequest, res) => {
   const db = await getDb();
+
+  // Nghệ sĩ lấy từ Deezer: lần đầu mở thì nạp các bài nổi bật (lỗi mạng thì bỏ qua)
+  if (isRealCatalogEnabled() && req.params.id.startsWith('art_dz_')) {
+    const have = await db.get<{ c: number }>(
+      'SELECT COUNT(*) AS c FROM tracks WHERE artist_id = ? AND allow_stream = 1',
+      [req.params.id],
+    );
+    if (Number(have?.c ?? 0) < 8) {
+      await importArtistTop(db, req.params.id.slice('art_dz_'.length), 25).catch(() => 0);
+    }
+  }
+
   const artist = await db.get<any>(
     `SELECT a.*,
             (SELECT COUNT(*) FROM followed_artists fa WHERE fa.artist_id = a.id) AS followers_count,
@@ -551,6 +635,17 @@ router.get('/artists/:id', optionalAuth, async (req: AuthenticatedRequest, res) 
 
 router.get('/albums/:id', async (req, res) => {
   const db = await getDb();
+
+  if (isRealCatalogEnabled() && req.params.id.startsWith('alb_dz_')) {
+    const have = await db.get<{ c: number }>(
+      'SELECT COUNT(*) AS c FROM tracks WHERE album_id = ? AND allow_stream = 1',
+      [req.params.id],
+    );
+    if (Number(have?.c ?? 0) < 4) {
+      await importAlbumTracks(db, req.params.id.slice('alb_dz_'.length)).catch(() => 0);
+    }
+  }
+
   const album = await db.get<any>(
     `SELECT al.*, a.name AS artist_name FROM albums al JOIN artists a ON a.id = al.artist_id WHERE al.id = ?`,
     [req.params.id],
@@ -560,7 +655,7 @@ router.get('/albums/:id', async (req, res) => {
     return;
   }
   const trackRows = await db.query<RawTrackRow>(
-    `${BASE_TRACK_SELECT} WHERE t.album_id = ? AND t.allow_stream = 1 ORDER BY t.created_at ASC`,
+    `${BASE_TRACK_SELECT} WHERE t.album_id = ? AND t.allow_stream = 1 ORDER BY t.created_at ASC, t.id ASC`,
     [album.id],
   );
   const tracks = await hydrateTracks(db, trackRows);
@@ -582,7 +677,8 @@ router.get('/albums/:id', async (req, res) => {
 router.get('/mood-hubs', async (_req, res) => {
   const db = await getDb();
   const hubs = await db.query<any>(
-    `SELECT mh.*, (SELECT COUNT(*) FROM mood_hub_tracks mht WHERE mht.mood_hub_id = mh.id) AS track_count
+    `SELECT mh.*, (SELECT COUNT(*) FROM mood_hub_tracks mht JOIN tracks tt ON tt.id = mht.track_id
+                    WHERE mht.mood_hub_id = mh.id AND tt.allow_stream = 1) AS track_count
      FROM mood_hubs mh ORDER BY mh.sort_order ASC`,
   );
   res.json({
@@ -709,7 +805,7 @@ router.get('/charts', async (req, res) => {
     res.json({
       type,
       title: cfg.title,
-      source: 'MUNICTRIS Valid Play Telemetry (Verified >= 15s listens only)',
+      source: 'Lượt nghe hợp lệ (≥15s) trên MUNICTRIS',
       updatedAt: new Date().toISOString(),
       tracks: [],
       artists,
@@ -720,7 +816,7 @@ router.get('/charts', async (req, res) => {
   const rows = await db.query<RawTrackRow>(
     `${BASE_TRACK_SELECT}
      WHERE t.allow_stream = 1 AND t.copyright_status != 'suspended' ${cfg.filterSql}
-     ORDER BY valid_plays DESC, t.is_featured DESC, t.created_at DESC
+     ORDER BY ${type === 'trending' ? 'valid_plays DESC, (t.chart_position IS NULL) ASC, t.chart_position ASC' : 'valid_plays DESC, (t.chart_position IS NULL) ASC, t.chart_position ASC, t.is_featured DESC'}, t.created_at DESC
      LIMIT ?`,
     [cfg.limit],
   );
@@ -729,7 +825,7 @@ router.get('/charts', async (req, res) => {
   res.json({
     type,
     title: cfg.title,
-    source: 'MUNICTRIS Valid Play Telemetry (Verified >= 15s listens only — zero synthetic plays)',
+    source: 'Thứ hạng từ Apple Music & Deezer, cộng lượt nghe hợp lệ (≥15s) trên MUNICTRIS',
     updatedAt: new Date().toISOString(),
     tracks,
     artists: [],

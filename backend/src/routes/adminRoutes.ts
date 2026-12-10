@@ -10,6 +10,7 @@ import { env } from '../config/env.js';
 import { getDb } from '../db/connection.js';
 import { requireAuth, requireRole, type AuthenticatedRequest } from '../middleware/auth.js';
 import { syncProvidersHealth } from '../providers/registry.js';
+import { getSyncState, isSyncRunning, syncRealCatalog } from '../realCatalog/sync.js';
 import { createId } from '../utils/crypto.js';
 
 const router = Router();
@@ -423,6 +424,23 @@ router.post('/providers/check', requireRole('admin'), async (req: AuthenticatedR
     count: healths.length,
   });
   res.json({ providers: healths });
+});
+
+router.get('/catalog/sync', requireRole('admin', 'moderator'), async (_req, res) => {
+  const db = await getDb();
+  res.json(await getSyncState(db));
+});
+
+router.post('/catalog/sync', requireRole('admin'), async (req: AuthenticatedRequest, res) => {
+  const db = await getDb();
+  if (isSyncRunning()) {
+    res.status(409).json({ error: 'Đang đồng bộ, đợi xong rồi thử lại.' });
+    return;
+  }
+  // Chạy nền; theo dõi bằng GET /api/admin/catalog/sync
+  syncRealCatalog(db).catch((err) => console.warn('[MUNICTRIS] Sync lỗi:', err?.message || err));
+  await writeAuditLog(req.user!.sub, 'SYNC_REAL_CATALOG', 'catalog', null, {});
+  res.status(202).json({ started: true });
 });
 
 router.get('/reports', requireRole('admin', 'moderator'), async (_req, res) => {

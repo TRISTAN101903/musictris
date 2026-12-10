@@ -30,22 +30,20 @@ export const ArtistDetailPage: React.FC = () => {
 
   return (
     <div className="space-y-8">
-      <div className="flex flex-col gap-6 rounded-3xl border border-white/10 bg-obsidian/90 p-6 sm:flex-row sm:items-center">
+      <div className="flex flex-col gap-6 rounded-2xl bg-obsidian p-5 sm:flex-row sm:items-center sm:p-6">
         <img
-          src={artist.avatarUrl || '/covers/hub-indie.svg'}
+          src={artist.avatarUrl || '/covers/placeholder.svg'}
           alt={artist.name}
-          className="h-36 w-36 rounded-full border-2 border-purple-electric/60 object-cover shadow-glow"
+          className="h-32 w-32 rounded-full bg-surface object-cover sm:h-36 sm:w-36"
         />
         <div className="space-y-3">
           <div className="flex items-center gap-2">
             <h1 className="font-display text-3xl font-extrabold text-white">{artist.name}</h1>
             {artist.verified && <UserCheck className="h-5 w-5 text-cyan-300" />}
           </div>
-          <p className="max-w-xl text-sm text-slate-300">{artist.bio || 'Independent Creator'}</p>
-          <div className="flex flex-wrap items-center gap-3 font-mono text-xs text-slate-400">
-            <span>{artist.country}</span>
-            <span>·</span>
-            <span>{artist.validPlays ?? 0} lượt nghe hợp lệ</span>
+          {artist.bio && <p className="max-w-xl text-sm text-zinc-300">{artist.bio}</p>}
+          <div className="flex flex-wrap items-center gap-3 text-xs text-zinc-500">
+            <span>{tracks.length} bài</span>
             <span>·</span>
             <span>{artist.followersCount ?? 0} người theo dõi</span>
           </div>
@@ -53,7 +51,7 @@ export const ArtistDetailPage: React.FC = () => {
             {tracks[0] && (
               <button
                 onClick={() => void playTrack(tracks[0], tracks, 0)}
-                className="inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-purple-electric to-pink-neon px-5 py-2 text-xs font-bold text-white"
+                className="inline-flex items-center gap-2 rounded-full bg-white hover:bg-zinc-200 px-5 py-2 text-xs font-bold text-zinc-950"
               >
                 <Play className="h-4 w-4 fill-current" /> Phát nhạc
               </button>
@@ -62,14 +60,14 @@ export const ArtistDetailPage: React.FC = () => {
               onClick={() => void toggleFollowArtist(artist.id)}
               className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-5 py-2 text-xs font-bold text-white hover:bg-white/10"
             >
-              <UserPlus className="h-4 w-4 text-cyan-300" />
+              <UserPlus className="h-4 w-4" />
               {isFollowing ? 'Đang theo dõi' : 'Theo dõi'}
             </button>
           </div>
         </div>
       </div>
 
-      <section className="space-y-2.5">
+      <section className="space-y-1">
         <h2 className="font-display text-lg font-bold text-white">Danh sách phát hành</h2>
         {tracks.map((tr, i) => (
           <TrackRow key={tr.id} track={tr} rank={i + 1} queue={tracks} index={i} />
@@ -82,7 +80,7 @@ export const ArtistDetailPage: React.FC = () => {
           <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
             {albums.map((al) => (
               <Link key={al.id} to={`/album/${al.id}`} className="rounded-2xl border border-white/10 bg-obsidian p-3">
-                <img src={al.coverUrl || '/covers/hub-indie.svg'} alt={al.title} className="aspect-square w-full rounded-xl object-cover" />
+                <img src={al.coverUrl || '/covers/placeholder.svg'} alt={al.title} className="aspect-square w-full rounded-xl object-cover" />
                 <div className="mt-2 truncate font-bold text-sm text-white">{al.title}</div>
                 <div className="text-xs text-slate-400">{al.releaseYear}</div>
               </Link>
@@ -112,9 +110,9 @@ export const AlbumDetailPage: React.FC = () => {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col gap-6 rounded-3xl border border-white/10 bg-obsidian/90 p-6 sm:flex-row sm:items-center">
+      <div className="flex flex-col gap-6 rounded-2xl bg-obsidian p-5 sm:flex-row sm:items-center sm:p-6">
         <img
-          src={album.coverUrl || '/covers/hub-indie.svg'}
+          src={album.coverUrl || '/covers/placeholder.svg'}
           alt={album.title}
           className="h-44 w-44 rounded-2xl object-cover border border-white/15"
         />
@@ -130,7 +128,7 @@ export const AlbumDetailPage: React.FC = () => {
           {tracks[0] && (
             <button
               onClick={() => void playTrack(tracks[0], tracks, 0)}
-              className="mt-2 inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-purple-electric to-pink-neon px-5 py-2.5 text-xs font-bold text-white"
+              className="mt-2 inline-flex items-center gap-2 rounded-full bg-white hover:bg-zinc-200 px-5 py-2.5 text-xs font-bold text-zinc-950"
             >
               <Play className="h-4 w-4 fill-current" /> Phát Album
             </button>
@@ -166,9 +164,9 @@ export const PlaylistDetailPage: React.FC = () => {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col gap-6 rounded-3xl border border-white/10 bg-obsidian/90 p-6 sm:flex-row sm:items-center">
+      <div className="flex flex-col gap-6 rounded-2xl bg-obsidian p-5 sm:flex-row sm:items-center sm:p-6">
         <img
-          src={playlist.coverUrl || '/covers/hub-edm.svg'}
+          src={playlist.coverUrl || '/covers/placeholder.svg'}
           alt={playlist.title}
           className="h-44 w-44 rounded-2xl object-cover border border-white/15"
         />
@@ -180,7 +178,7 @@ export const PlaylistDetailPage: React.FC = () => {
             {tracks[0] && (
               <button
                 onClick={() => void playTrack(tracks[0], tracks, 0)}
-                className="inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-purple-electric to-pink-neon px-5 py-2.5 text-xs font-bold text-white"
+                className="inline-flex items-center gap-2 rounded-full bg-white hover:bg-zinc-200 px-5 py-2.5 text-xs font-bold text-zinc-950"
               >
                 <Play className="h-4 w-4 fill-current" /> Phát Playlist ({tracks.length})
               </button>

@@ -234,7 +234,7 @@ export const IdentifyPage: React.FC = () => {
               onClick={() => setMode(m.id as any)}
               className={`rounded-full px-4 py-1.5 text-xs font-bold transition ${
                 mode === m.id
-                  ? 'bg-gradient-to-r from-purple-electric to-cyan-prism text-white'
+                  ? 'bg-white hover:bg-zinc-200 text-zinc-950'
                   : 'border border-white/15 bg-amoled text-slate-300 hover:text-white'
               }`}
             >
@@ -251,7 +251,7 @@ export const IdentifyPage: React.FC = () => {
             className={`relative flex h-24 w-24 items-center justify-center rounded-full text-white transition ${
               recording
                 ? 'bg-rose-600 shadow-pinkGlow animate-pulse'
-                : 'bg-gradient-to-tr from-purple-electric via-pink-neon to-cyan-prism shadow-glow hover:scale-105'
+                : 'bg-purple-electric hover:scale-105'
             }`}
           >
             {analyzing ? (
@@ -275,7 +275,7 @@ export const IdentifyPage: React.FC = () => {
             {waveformBars.map((h, i) => (
               <div
                 key={i}
-                className="w-1.5 rounded-full bg-gradient-to-t from-purple-electric to-cyan-prism transition-all duration-100"
+                className="w-1.5 rounded-full bg-purple-electric transition-all duration-100"
                 style={{ height: `${h}%`, opacity: recording ? 1 : 0.3 }}
               />
             ))}
@@ -322,7 +322,7 @@ export const IdentifyPage: React.FC = () => {
             >
               <div className="flex min-w-0 flex-1 items-center gap-4">
                 <img
-                  src={m.track.coverUrl || '/covers/hub-indie.svg'}
+                  src={m.track.coverUrl || '/covers/placeholder.svg'}
                   alt={m.track.title}
                   className="h-16 w-16 rounded-xl object-cover"
                 />
@@ -343,7 +343,7 @@ export const IdentifyPage: React.FC = () => {
 
               <button
                 onClick={() => void playTrack(m.track, [m.track], 0)}
-                className="inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-purple-electric to-pink-neon px-5 py-2.5 text-xs font-bold text-white"
+                className="inline-flex items-center gap-2 rounded-full bg-white hover:bg-zinc-200 px-5 py-2.5 text-xs font-bold text-zinc-950"
               >
                 <Play className="h-4 w-4 fill-current" /> Nghe ngay
               </button>

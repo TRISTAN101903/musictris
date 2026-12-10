@@ -1,0 +1,22 @@
+# Deploy lên Render từ GitHub: New + > Blueprint > chọn repo này.
+services:
+  - type: web
+    name: munictris
+    runtime: node
+    plan: free
+    buildCommand: npm run install:all && npm run build
+    startCommand: NODE_ENV=production npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: 22.13.0
+      - key: NODE_ENV
+        value: production
+      - key: JWT_SECRET
+        generateValue: true
+      - key: REAL_CATALOG_ENABLED
+        value: "true"
+      - key: REAL_CATALOG_AUTO_SYNC
+        value: "true"
+      - key: REAL_CATALOG_COUNTRY
+        value: vn

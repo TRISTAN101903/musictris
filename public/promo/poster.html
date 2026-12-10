@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>MUNICTRIS — Poster</title>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;800&display=swap" rel="stylesheet" />
+<style>
+  /* Poster 1080x1350 (4:5). Mở trang này trong trình duyệt rồi chụp màn hình / in ra PDF.
+     Ảnh nền: public/promo/poster-1.jpg (chạy `npm run promo:photos`) hoặc tự chép ảnh của bạn vào. */
+  :root { --bg:#0b0b0e; --ink:#f4f4f5; --mute:#a1a1aa; }
+  * { box-sizing:border-box; margin:0; }
+  html,body { background:#18181b; }
+  body { font-family:'Be Vietnam Pro',system-ui,sans-serif; color:var(--ink); display:grid; place-items:center; min-height:100vh; padding:16px; }
+  .poster { position:relative; width:1080px; height:1350px; background:var(--bg); overflow:hidden; transform-origin:top left; }
+  .wrap { width:calc(1080px * var(--s,1)); height:calc(1350px * var(--s,1)); }
+  .photo { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; object-position:center 30%; }
+  .shade { position:absolute; inset:0; background:linear-gradient(to bottom, rgba(11,11,14,.55) 0%, rgba(11,11,14,0) 28%, rgba(11,11,14,.78) 62%, #0b0b0e 92%); }
+  .top { position:absolute; left:72px; right:72px; top:64px; display:flex; align-items:center; justify-content:space-between; }
+  .logo { display:flex; align-items:center; gap:16px; font-weight:800; letter-spacing:.16em; font-size:30px; }
+  .mark { width:52px; height:52px; border-radius:12px; background:#fff; display:grid; place-items:center; }
+  .tag { font-size:22px; color:#e4e4e7; }
+  .body { position:absolute; left:72px; right:72px; bottom:72px; }
+  h1 { font-weight:800; font-size:112px; line-height:1.02; letter-spacing:-.025em; }
+  .lead { margin-top:28px; font-size:34px; line-height:1.45; color:#d4d4d8; max-width:820px; }
+  ul { margin-top:44px; list-style:none; padding:0; display:grid; grid-template-columns:1fr 1fr; gap:14px 36px; font-size:26px; color:#e4e4e7; }
+  li::before { content:''; display:inline-block; width:10px; height:10px; border-radius:50%; background:#fff; margin-right:16px; vertical-align:middle; }
+  .foot { margin-top:52px; padding-top:28px; border-top:1px solid rgba(255,255,255,.18); display:flex; justify-content:space-between; font-size:24px; color:var(--mute); }
+  .foot b { color:#fff; font-weight:600; }
+  /* Khi chưa có ảnh: nền phẳng, chữ vẫn đẹp */
+  .nophoto .shade { background:linear-gradient(160deg,#1c1c22 0%,#0b0b0e 70%); }
+  .nophoto .photo { display:none; }
+</style>
+</head>
+<body>
+  <div class="wrap" id="wrap">
+    <div class="poster" id="poster">
+      <img class="photo" id="photo" src="poster-1.jpg" alt="" />
+      <div class="shade"></div>
+      <div class="top">
+        <div class="logo">
+          <div class="mark">
+            <svg viewBox="0 0 128 128" width="40" height="40" fill="none"><rect x="26" y="34" width="12" height="60" rx="6" fill="#0b0b0e"/><path d="M34 40L64 76L94 40" stroke="#0b0b0e" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/><rect x="90" y="34" width="12" height="60" rx="6" fill="#0b0b0e"/></svg>
+          </div>
+          MUNICTRIS
+        </div>
+        <div class="tag">Nghe nhạc · Mọi lúc</div>
+      </div>
+      <div class="body">
+        <h1>Bài hát bạn<br />đang tìm,<br />nghe ngay.</h1>
+        <p class="lead">Bảng xếp hạng Việt Nam cập nhật liên tục, ảnh bìa và nghệ sĩ thật, chạy mượt trên điện thoại lẫn máy tính.</p>
+        <ul>
+          <li>Top Việt Nam &amp; quốc tế</li>
+          <li>Nghe thử 30 giây mỗi bài</li>
+          <li>Nhận diện bài hát đang nghe</li>
+          <li>Thư viện &amp; playlist riêng</li>
+        </ul>
+        <div class="foot"><span>Mở app: <b>munictris</b></span><span>Every Sound Has a Name.</span></div>
+      </div>
+    </div>
+  </div>
+<script>
+  var ph = document.getElementById('photo');
+  function noPhoto() { document.getElementById('poster').classList.add('nophoto'); }
+  ph.addEventListener('error', noPhoto);
+  if (ph.complete && ph.naturalWidth === 0) noPhoto();
+  // Thu nhỏ vừa màn hình khi xem; khi chụp/in vẫn đúng 1080x1350 nếu mở với ?full=1
+  function fit() {
+    var full = /[?&]full=1/.test(location.search);
+    var s = full ? 1 : Math.min(1, (window.innerHeight - 32) / 1350, (window.innerWidth - 32) / 1080);
+    document.getElementById('wrap').style.setProperty('--s', s);
+    document.getElementById('poster').style.transform = 'scale(' + s + ')';
+  }
+  fit(); addEventListener('resize', fit);
+</script>
+</body>
+</html>

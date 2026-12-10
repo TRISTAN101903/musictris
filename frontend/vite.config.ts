@@ -6,6 +6,7 @@ export default defineConfig({
   publicDir: '../public',
   server: {
     port: 5173,
+    strictPort: true, // báo lỗi thay vì lặng lẽ nhảy sang 5174 khi bản cũ còn chạy
     host: true,
     proxy: {
       '/api': {

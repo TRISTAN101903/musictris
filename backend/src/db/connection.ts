@@ -126,10 +126,38 @@ export async function getDb(): Promise<DatabaseAdapter> {
   return cachedDb;
 }
 
+/**
+ * Thêm cột mới cho database đã tồn tại (CREATE TABLE IF NOT EXISTS không tự thêm cột).
+ * An toàn khi chạy nhiều lần.
+ */
+async function migrateTrackColumns(db: DatabaseAdapter): Promise<void> {
+  const wanted: [string, string][] = [
+    ['external_url', 'TEXT'],
+    ['full_duration_sec', 'INTEGER'],
+    ['isrc', 'TEXT'],
+    ['chart_position', 'INTEGER'],
+    ['preview_only', db.client === 'postgres' ? 'BOOLEAN NOT NULL DEFAULT FALSE' : 'INTEGER NOT NULL DEFAULT 0'],
+  ];
+
+  if (db.client === 'sqlite') {
+    const info = await db.query<{ name: string }>('PRAGMA table_info(tracks)');
+    const have = new Set(info.map((c) => c.name));
+    for (const [name, type] of wanted) {
+      if (!have.has(name)) await db.exec(`ALTER TABLE tracks ADD COLUMN ${name} ${type}`);
+    }
+  } else {
+    for (const [name, type] of wanted) {
+      await db.exec(`ALTER TABLE tracks ADD COLUMN IF NOT EXISTS ${name} ${type}`);
+    }
+  }
+  await db.exec('CREATE INDEX IF NOT EXISTS idx_tracks_chart_position ON tracks(chart_position)');
+}
+
 export async function initSchema(db: DatabaseAdapter): Promise<void> {
   const schemaFile = path.join(PROJECT_ROOT, 'database', db.client, 'schema.sql');
   const sql = fs.readFileSync(schemaFile, 'utf8');
   await db.exec(sql);
+  await migrateTrackColumns(db);
 }
 
 export async function resetDbForTests(sqlitePath: string): Promise<DatabaseAdapter> {

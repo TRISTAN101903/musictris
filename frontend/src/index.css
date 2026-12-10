@@ -5,31 +5,41 @@
 @layer base {
   :root {
     color-scheme: dark;
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+  }
+
+  html {
+    -webkit-tap-highlight-color: transparent;
+    text-size-adjust: 100%;
   }
 
   body {
-    background-color: #030306;
-    color: #f8fafc;
-    font-family: 'Plus Jakarta Sans', Inter, system-ui, sans-serif;
+    background-color: #0b0b0e;
+    color: #f4f4f5;
+    font-family: 'Be Vietnam Pro', system-ui, sans-serif;
     overflow-x: hidden;
   }
 
+  img {
+    -webkit-user-drag: none;
+  }
+
   ::-webkit-scrollbar {
-    width: 6px;
-    height: 6px;
+    width: 8px;
+    height: 8px;
   }
 
   ::-webkit-scrollbar-track {
-    background: #05050a;
+    background: transparent;
   }
 
   ::-webkit-scrollbar-thumb {
-    background: rgba(139, 92, 246, 0.35);
+    background: rgba(255, 255, 255, 0.14);
     border-radius: 9999px;
   }
 
   ::-webkit-scrollbar-thumb:hover {
-    background: rgba(236, 72, 153, 0.55);
+    background: rgba(255, 255, 255, 0.26);
   }
 }
 
@@ -42,33 +52,32 @@
   scrollbar-width: none;
 }
 
+/* Các class cũ giữ tên nhưng làm phẳng: không blur, không gradient chữ, không viền neon */
 .glass-panel {
-  background: rgba(10, 10, 18, 0.84);
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
+  background: rgba(20, 20, 24, 0.96);
   border: 1px solid rgba(255, 255, 255, 0.08);
 }
 
 .neon-gradient-text {
-  background: linear-gradient(120deg, #ffffff 0%, #c084fc 45%, #ec4899 75%, #22d3ee 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
+  color: #fff;
 }
 
 .neon-border-ring {
-  position: relative;
+  border: 1px solid rgba(255, 255, 255, 0.08);
 }
 
 .neon-border-ring::before {
-  content: '';
-  position: absolute;
-  inset: -1px;
-  border-radius: inherit;
-  padding: 1px;
-  background: linear-gradient(135deg, rgba(139, 92, 246, 0.5), rgba(236, 72, 153, 0.4), rgba(6, 182, 212, 0.5));
-  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
-  -webkit-mask-composite: xor;
-  mask-composite: exclude;
-  pointer-events: none;
+  content: none;
+}
+
+/* Chừa chỗ cho thanh điều hướng + vùng an toàn của iPhone/Android */
+.pb-safe {
+  padding-bottom: var(--safe-bottom);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
 }

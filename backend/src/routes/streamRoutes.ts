@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import { Readable } from 'node:stream';
 import { Router } from 'express';
 import { getDb } from '../db/connection.js';
+import { clearDeezerPreviewCache, resolveDeezerPreview } from '../realCatalog/deezer.js';
 import { createId } from '../utils/crypto.js';
 
 const router = Router();
@@ -63,7 +64,19 @@ async function pipeSource(
   source: TrackSourceRow,
   asAttachment = false,
 ) {
-  const target = source.file_path_or_url;
+  let target = source.file_path_or_url;
+  const deezerId = target.startsWith('deezer:') ? target.slice('deezer:'.length) : null;
+
+  // Nguồn Deezer: URL preview có chữ ký và hết hạn -> luôn lấy URL mới lúc phát
+  if (deezerId) {
+    const fresh = await resolveDeezerPreview(deezerId);
+    if (!fresh) {
+      await logStreamError(track.id, track.provider_id, 'DEEZER_RESOLVE_FAILED', `Cannot resolve preview for ${deezerId}`, req.headers['user-agent']);
+      res.status(502).json({ error: 'Không lấy được bản nghe thử từ Deezer (kiểm tra mạng).' });
+      return;
+    }
+    target = fresh;
+  }
 
   if (asAttachment) {
     const ext = source.format.toLowerCase();
@@ -115,11 +128,25 @@ async function pipeSource(
   }
 
   try {
-    const upstream = await fetch(target, {
+    let upstream = await fetch(target, {
       headers: upstreamHeaders,
       redirect: 'follow',
       signal: AbortSignal.timeout(20000),
     });
+
+    // URL preview vừa hết hạn giữa chừng -> xoá cache, lấy URL mới và thử lại 1 lần
+    if (deezerId && (upstream.status === 403 || upstream.status === 404)) {
+      clearDeezerPreviewCache(deezerId);
+      const retryUrl = await resolveDeezerPreview(deezerId);
+      if (retryUrl) {
+        target = retryUrl;
+        upstream = await fetch(target, {
+          headers: upstreamHeaders,
+          redirect: 'follow',
+          signal: AbortSignal.timeout(20000),
+        });
+      }
+    }
 
     if (!upstream.ok && upstream.status !== 206) {
       await logStreamError(

@@ -90,12 +90,13 @@ export const FullPlayerModal: React.FC = () => {
           transition={{ type: 'spring', damping: 28, stiffness: 260 }}
           className="fixed inset-0 z-50 flex flex-col bg-amoled/98 backdrop-blur-2xl"
         >
-          {/* Ambient neon backdrop */}
-          <div className="pointer-events-none absolute inset-0 overflow-hidden">
-            <div className="absolute -left-24 -top-24 h-80 w-80 rounded-full bg-purple-electric/20 blur-[110px]" />
-            <div className="absolute -right-24 top-1/3 h-80 w-80 rounded-full bg-pink-neon/15 blur-[110px]" />
-            <div className="absolute bottom-0 left-1/3 h-72 w-72 rounded-full bg-cyan-prism/15 blur-[110px]" />
-          </div>
+          {/* Nền mờ từ chính ảnh bìa bài đang phát */}
+          {currentTrack.coverUrl && (
+            <div className="pointer-events-none absolute inset-0 overflow-hidden">
+              <img src={currentTrack.coverUrl} alt="" className="h-full w-full scale-125 object-cover opacity-25 blur-3xl" />
+              <div className="absolute inset-0 bg-amoled/70" />
+            </div>
+          )}
 
           {/* Header */}
           <div className="relative z-10 flex items-center justify-between px-4 py-4 sm:px-8">
@@ -195,17 +196,12 @@ export const FullPlayerModal: React.FC = () => {
             {activeTab === 'art' && (
               <div className="flex flex-1 flex-col items-center justify-center gap-5">
                 <div className="relative">
-                  <motion.div
-                    animate={isPlaying ? { scale: [1, 1.03, 1], opacity: [0.65, 0.9, 0.65] } : { scale: 1 }}
-                    transition={{ repeat: Infinity, duration: 2.6 }}
-                    className="absolute -inset-4 rounded-3xl bg-gradient-to-tr from-purple-electric/35 via-pink-neon/30 to-cyan-prism/35 blur-2xl"
-                  />
                   <img
-                    src={currentTrack.coverUrl || '/covers/hub-indie.svg'}
+                    src={currentTrack.coverUrl || '/covers/placeholder.svg'}
                     alt={currentTrack.title}
                     className="relative h-60 w-60 rounded-3xl border border-white/15 object-cover shadow-2xl sm:h-72 sm:w-72"
                     onError={(e) => {
-                      (e.currentTarget as HTMLImageElement).src = '/covers/hub-indie.svg';
+                      (e.currentTarget as HTMLImageElement).src = '/covers/placeholder.svg';
                     }}
                   />
                 </div>
@@ -221,7 +217,7 @@ export const FullPlayerModal: React.FC = () => {
                     return (
                       <div
                         key={idx}
-                        className="w-2 rounded-full bg-gradient-to-t from-purple-electric via-pink-neon to-cyan-prism transition-all duration-100"
+                        className="w-2 rounded-full bg-purple-electric transition-all duration-100"
                         style={{ height: `${heightPct}%`, opacity: isPlaying ? 0.95 : 0.3 }}
                       />
                     );
@@ -263,7 +259,7 @@ export const FullPlayerModal: React.FC = () => {
                     >
                       <span className="font-mono text-xs text-slate-500 w-5">{idx + 1}</span>
                       <img
-                        src={item.coverUrl || '/covers/hub-indie.svg'}
+                        src={item.coverUrl || '/covers/placeholder.svg'}
                         alt={item.title}
                         className="h-9 w-9 rounded-lg object-cover"
                       />
@@ -297,9 +293,19 @@ export const FullPlayerModal: React.FC = () => {
                     {currentTrack.artistName}
                     {currentTrack.albumTitle ? ` · ${currentTrack.albumTitle}` : ''}
                   </p>
-                  <p className="mt-1 flex items-center gap-1.5 text-[11px] text-emerald-400">
+                  <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-slate-400">
                     <ShieldCheck className="h-3.5 w-3.5" />
-                    {currentTrack.licenseName} · Đang phát: {activeQualityLabel}
+                    <span>{currentTrack.licenseName} · {activeQualityLabel}</span>
+                    {currentTrack.previewOnly && currentTrack.externalUrl && (
+                      <a
+                        href={currentTrack.externalUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="font-semibold text-white underline underline-offset-2"
+                      >
+                        Nghe đầy đủ
+                      </a>
+                    )}
                   </p>
                 </div>
 
@@ -351,7 +357,7 @@ export const FullPlayerModal: React.FC = () => {
                   </button>
                   <button
                     onClick={() => void togglePlay()}
-                    className="flex h-16 w-16 items-center justify-center rounded-full bg-gradient-to-tr from-purple-electric via-pink-neon to-cyan-prism text-white shadow-glow transition active:scale-95"
+                    className="flex h-16 w-16 items-center justify-center rounded-full bg-white hover:bg-zinc-200 text-zinc-950 transition active:scale-95"
                   >
                     {isPlaying ? <Pause className="h-7 w-7 fill-current" /> : <Play className="h-7 w-7 translate-x-0.5 fill-current" />}
                   </button>
@@ -392,7 +398,7 @@ export const FullPlayerModal: React.FC = () => {
                         onClick={() => setQualityPreference(tier)}
                         className={`rounded-lg px-2.5 py-1 font-mono text-[10px] font-bold transition ${
                           qualityPreference === tier
-                            ? 'bg-gradient-to-r from-purple-electric to-pink-neon text-white'
+                            ? 'bg-white hover:bg-zinc-200 text-zinc-950'
                             : supported
                             ? 'bg-white/5 text-slate-300 hover:bg-white/15'
                             : 'cursor-not-allowed bg-white/[0.02] text-slate-600 line-through'

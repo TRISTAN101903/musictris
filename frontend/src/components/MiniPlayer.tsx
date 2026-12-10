@@ -30,7 +30,7 @@ export const MiniPlayer: React.FC = () => {
   const isFav = favoriteIds.has(currentTrack.id);
 
   return (
-    <div className="fixed bottom-[68px] left-0 right-0 z-40 md:bottom-0 md:left-64">
+    <div className="fixed left-0 right-0 z-40 bottom-[calc(64px+env(safe-area-inset-bottom,0px))] md:bottom-0 md:left-60">
       {playbackError && (
         <div className="mx-3 mb-1 flex items-center justify-between rounded-lg border border-rose-500/40 bg-rose-950/90 px-3 py-1.5 text-xs text-rose-200 backdrop-blur">
           <span className="truncate">{playbackError}</span>
@@ -40,11 +40,11 @@ export const MiniPlayer: React.FC = () => {
         </div>
       )}
 
-      <div className="glass-panel relative mx-2 mb-1.5 rounded-2xl border-purple-electric/30 shadow-glow md:mx-4 md:mb-3">
+      <div className="glass-panel relative mx-2 mb-1.5 rounded-2xl md:mx-4 md:mb-3">
         {/* Progress hairline */}
         <div className="absolute left-3 right-3 top-0 h-[2px] overflow-hidden rounded-full bg-white/10">
           <div
-            className="h-full bg-gradient-to-r from-purple-electric via-pink-neon to-cyan-prism transition-all duration-200"
+            className="h-full bg-purple-electric transition-all duration-200"
             style={{ width: `${progressPct}%` }}
           />
         </div>
@@ -56,13 +56,13 @@ export const MiniPlayer: React.FC = () => {
             className="flex min-w-0 flex-1 cursor-pointer items-center gap-3"
           >
             <img
-              src={currentTrack.coverUrl || '/covers/hub-indie.svg'}
+              src={currentTrack.coverUrl || '/covers/placeholder.svg'}
               alt={currentTrack.title}
               className={`h-11 w-11 shrink-0 rounded-xl object-cover border border-white/15 ${
                 isPlaying ? 'ring-2 ring-purple-electric/60' : ''
               }`}
               onError={(e) => {
-                (e.currentTarget as HTMLImageElement).src = '/covers/hub-indie.svg';
+                (e.currentTarget as HTMLImageElement).src = '/covers/placeholder.svg';
               }}
             />
             <div className="min-w-0">
@@ -76,7 +76,7 @@ export const MiniPlayer: React.FC = () => {
               </div>
               <div className="flex items-center gap-2 text-xs text-slate-400">
                 <span className="truncate">{currentTrack.artistName}</span>
-                <span className="hidden sm:inline font-mono text-[10px] text-purple-300">
+                <span className="hidden text-[11px] text-slate-500 sm:inline">
                   • {activeQualityLabel}
                 </span>
               </div>
@@ -103,7 +103,7 @@ export const MiniPlayer: React.FC = () => {
             </button>
             <button
               onClick={() => void togglePlay()}
-              className="flex h-10 w-10 items-center justify-center rounded-full bg-gradient-to-tr from-purple-electric via-pink-neon to-cyan-prism text-white shadow-glow transition active:scale-95"
+              className="flex h-10 w-10 items-center justify-center rounded-full bg-white hover:bg-zinc-200 text-zinc-950 transition active:scale-95"
               aria-label={isPlaying ? 'Pause' : 'Play'}
             >
               {isBuffering ? (

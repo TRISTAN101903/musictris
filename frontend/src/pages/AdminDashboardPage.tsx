@@ -213,7 +213,7 @@ export const AdminDashboardPage: React.FC = () => {
             onClick={() => setTab(id as any)}
             className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-4 py-2 text-xs font-bold transition ${
               tab === id
-                ? 'bg-gradient-to-r from-purple-electric to-cyan-prism text-white'
+                ? 'bg-white hover:bg-zinc-200 text-zinc-950'
                 : 'border border-white/10 bg-obsidian text-slate-300'
             }`}
           >
@@ -372,7 +372,7 @@ export const AdminDashboardPage: React.FC = () => {
           <button
             disabled={uploading}
             type="submit"
-            className="rounded-xl bg-gradient-to-r from-purple-electric via-pink-neon to-cyan-prism px-6 py-3 text-sm font-bold text-white shadow-glow disabled:opacity-60"
+            className="rounded-xl bg-white hover:bg-zinc-200 px-6 py-3 text-sm font-bold text-zinc-950 disabled:opacity-60"
           >
             {uploading ? 'Đang kiểm tra codec & tải lên...' : 'Tải lên & Kiểm tra Audio Header'}
           </button>

@@ -13,30 +13,28 @@ export const MoodHubsPage: React.FC = () => {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="font-display text-3xl font-extrabold text-white">Mood Hubs</h1>
-        <p className="mt-1 text-sm text-slate-400">
-          13 không gian âm nhạc được tinh chỉnh theo cảm xúc, thể loại và ngữ cảnh nghe nhạc.
-        </p>
+        <h1 className="text-3xl font-extrabold tracking-tight text-white">Chủ đề &amp; tâm trạng</h1>
+        <p className="mt-1 text-sm text-zinc-500">Chọn theo cảm xúc hoặc hoàn cảnh nghe nhạc.</p>
       </div>
 
-      <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
         {hubs.map((hub) => (
-          <Link
-            key={hub.id}
-            to={`/moods/${hub.slug}`}
-            className="group relative overflow-hidden rounded-3xl border border-white/10 bg-obsidian transition hover:border-purple-electric/60"
-          >
+          <Link key={hub.id} to={`/moods/${hub.slug}`} className="group overflow-hidden rounded-xl bg-obsidian transition hover:bg-surface">
             <img
               src={hub.coverUrl || `/covers/hub-${hub.slug}.svg`}
               alt={hub.title}
-              className="aspect-square w-full object-cover transition duration-500 group-hover:scale-105"
+              loading="lazy"
+              className="aspect-square w-full object-cover"
+              onError={(e) => {
+                (e.currentTarget as HTMLImageElement).src = '/covers/placeholder.svg';
+              }}
             />
-            <div className="p-4">
-              <div className="flex items-center justify-between">
-                <h2 className="font-display text-lg font-extrabold text-white">{hub.title}</h2>
-                <span className="font-mono text-xs text-cyan-300">{hub.trackCount ?? 0}</span>
+            <div className="p-3">
+              <div className="flex items-center justify-between gap-2">
+                <h2 className="truncate text-sm font-bold text-white">{hub.title}</h2>
+                <span className="shrink-0 text-xs text-zinc-500">{hub.trackCount ?? 0} bài</span>
               </div>
-              <p className="mt-1 line-clamp-2 text-xs text-slate-400">{hub.description}</p>
+              <p className="mt-1 line-clamp-2 text-xs text-zinc-500">{hub.description}</p>
             </div>
           </Link>
         ))}

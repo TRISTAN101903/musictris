@@ -1162,7 +1162,7 @@ export async function seedDatabase(db: DatabaseAdapter): Promise<void> {
        ON CONFLICT(id) DO UPDATE SET
          title = excluded.title,
          description = excluded.description,
-         cover_url = excluded.cover_url,
+         cover_url = COALESCE(mood_hubs.cover_url, excluded.cover_url),
          accent_color = excluded.accent_color,
          sort_order = excluded.sort_order`,
       [hub.id, hub.slug, hub.title, hub.description, hub.coverUrl, hub.accentColor, hub.sortOrder],

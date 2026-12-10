@@ -177,6 +177,7 @@ export const PlayerProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   const resolveActualQuality = useCallback(
     (track: Track | null): string => {
       if (!track) return 'AUTO';
+      if (track.previewOnly) return 'Nghe thử 30 giây';
       const sources = track.sources || [];
       if (qualityPreference === 'auto') {
         const chosen =

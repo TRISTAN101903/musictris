@@ -2,7 +2,7 @@
 
 > **Founder:** NM TRISTAN  
 > **Slogan:** *Every Sound Has a Name.*  
-> **License & Streaming Philosophy:** Free, open-architecture music streaming with verified Creative Commons / Public Domain catalogs, direct Artist uploads, authentic codec/lossless telemetry, and real DSP acoustic fingerprinting.
+> **Nhạc:** bảng xếp hạng, ảnh bìa và nghệ sĩ thật từ Deezer & Apple Music (bản nghe thử 30 giây trong app; nghe đầy đủ qua Deezer/Spotify). Vẫn hỗ trợ nguồn Creative Commons, upload nghệ sĩ và nhận diện âm thanh. Xem [docs/REAL_MUSIC.md](docs/REAL_MUSIC.md).
 
 ---
 
@@ -52,6 +52,9 @@ MUNICTRIS/
 
 ## Trạng thái tích hợp và giới hạn cần biết
 
+- **Nhạc thật (Deezer/Apple)**: chưa được chạy thử trực tiếp với mạng thật trong môi trường dựng gói này; logic đã kiểm tra bằng mạng giả lập. Lần đầu chạy hãy kiểm tra `npm run sync` in ra số bài > 0.
+- **Giao diện mới**: chưa build/chạy thật trong môi trường dựng gói (không có `node_modules`). Nếu `npm run build --prefix frontend` báo lỗi TypeScript, gửi lại log để sửa.
+
 - **Internet Archive**: Adapter bật mặc định, không cần API key. Khả dụng đã kiểm tra cho 20 mục seed tại thời điểm bàn giao; đây không phải cam kết uptime.
 - **Artist/Admin uploads**: Hỗ trợ lưu trữ local và yêu cầu người tải lên xác nhận quyền sử dụng; cần vận hành quy trình xử lý báo cáo quyền sở hữu.
 - **Jamendo**: Adapter đã có; cần `JAMENDO_CLIENT_ID` để gọi API. Không có credentials trong gói nên chưa kiểm tra phát nhạc Jamendo live.
@@ -81,8 +84,13 @@ cp .env.example .env
 # 3. Cài đặt dependencies
 npm run install:all
 
-# 4. Khởi tạo dữ liệu ban đầu (20 bài CC xác thực + 13 Mood Hubs)
+# 4. Khởi tạo dữ liệu ban đầu (13 Mood Hubs + bộ CC mẫu)
 npm run db:seed
+
+# 4b. (Tuỳ chọn) lấy nhạc thật ngay, cần internet. Nếu bỏ qua, server tự làm khi chạy.
+npm run sync
+# 4c. (Tuỳ chọn) tải ảnh người thật cho banner/poster
+npm run promo:photos
 
 # 5. Chạy môi trường Development (Frontend :5173 + Backend :4000)
 npm run dev

@@ -8,7 +8,8 @@
     "build": "tsc",
     "start": "node dist/server.js",
     "db:seed": "tsx src/db/seed.ts",
-    "test": "tsx --test tests/api.test.ts"
+    "test": "tsx --test tests/api.test.ts tests/realCatalog.test.ts",
+    "sync": "tsx src/realCatalog/cli.ts"
   },
   "dependencies": {
     "cors": "^2.8.5",

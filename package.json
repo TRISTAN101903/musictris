@@ -12,7 +12,9 @@
     "start": "npm run start --prefix backend",
     "db:seed": "npm run db:seed --prefix backend",
     "test": "npm test --prefix backend && npm run build --prefix frontend",
-    "package:zip": "python3 scripts/package_zip.py"
+    "package:zip": "python3 scripts/package_zip.py",
+    "sync": "npm run sync --prefix backend",
+    "promo:photos": "node scripts/fetch-promo-photos.mjs"
   },
   "engines": {
     "node": ">=22.13.0"
