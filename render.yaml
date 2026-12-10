@@ -1,10 +1,9 @@
-# Deploy lên Render từ GitHub: New + > Blueprint > chọn repo này.
 services:
   - type: web
     name: munictris
     runtime: node
     plan: free
-    buildCommand: npm run install:all && npm run build
+    buildCommand: npm install --include=dev --prefix backend && npm install --include=dev --prefix frontend && npm run build
     startCommand: NODE_ENV=production npm start
     healthCheckPath: /api/health
     envVars:
