@@ -3,6 +3,7 @@ import { BrowserRouter, Route, Routes } from 'react-router-dom';
 import { AppShell } from './components/AppShell';
 import { AuthModal } from './components/AuthModal';
 import { IntroSplash } from './components/IntroSplash';
+import { StatsPage } from './pages/StatsPage';
 import { AuthProvider } from './context/AuthContext';
 import { PlayerProvider } from './context/PlayerContext';
 import { AdminDashboardPage } from './pages/AdminDashboardPage';
@@ -30,6 +31,7 @@ export function App() {
               <Route path="/charts" element={<ChartsPage />} />
               <Route path="/identify" element={<IdentifyPage />} />
               <Route path="/library" element={<LibraryPage />} />
+              <Route path="/stats" element={<StatsPage />} />
               <Route path="/offline" element={<OfflinePage />} />
               <Route path="/artist/:id" element={<ArtistDetailPage />} />
               <Route path="/album/:id" element={<AlbumDetailPage />} />

@@ -87,6 +87,68 @@ router.delete('/library/following/:artistId', requireAuth, async (req: Authentic
   res.json({ following: false });
 });
 
+/** Thống kê nghe nhạc cá nhân (kiểu "Your Spotify" nhưng dùng dữ liệu nghe ngay trong app). */
+router.get('/library/stats', requireAuth, async (req: AuthenticatedRequest, res) => {
+  const db = await getDb();
+  const rows = await db.query<any>(
+    `SELECT lh.played_at, lh.progress_sec, t.id AS track_id, t.title, t.cover_url, t.genre,
+            a.id AS artist_id, a.name AS artist_name, a.avatar_url AS artist_avatar
+     FROM listening_history lh
+     JOIN tracks t ON t.id = lh.track_id
+     JOIN artists a ON a.id = t.artist_id
+     WHERE lh.user_id = ?
+     ORDER BY lh.played_at DESC
+     LIMIT 20000`,
+    [req.user!.sub],
+  );
+  const VN = 7 * 3600_000;
+  const toMs = (v: any): number => {
+    if (v instanceof Date) return v.getTime();
+    const str = String(v);
+    return Date.parse(/[zZ]|[+-]\d\d:?\d\d$/.test(str) ? str : str.replace(' ', 'T') + 'Z');
+  };
+  const tracks = new Map<string, any>();
+  const artists = new Map<string, any>();
+  const genres = new Map<string, number>();
+  const byHour = new Array(24).fill(0);
+  const days = new Map<string, number>();
+  let seconds = 0;
+  for (const r of rows) {
+    const ms = toMs(r.played_at);
+    if (!Number.isFinite(ms)) continue;
+    const local = new Date(ms + VN);
+    byHour[local.getUTCHours()] += 1;
+    const day = local.toISOString().slice(0, 10);
+    days.set(day, (days.get(day) || 0) + 1);
+    seconds += Number(r.progress_sec) || 0;
+    const t = tracks.get(r.track_id) || { trackId: r.track_id, title: r.title, coverUrl: r.cover_url, artistName: r.artist_name, plays: 0 };
+    t.plays += 1;
+    tracks.set(r.track_id, t);
+    const a = artists.get(r.artist_id) || { artistId: r.artist_id, name: r.artist_name, avatarUrl: r.artist_avatar, plays: 0 };
+    a.plays += 1;
+    artists.set(r.artist_id, a);
+    if (r.genre) genres.set(r.genre, (genres.get(r.genre) || 0) + 1);
+  }
+  const top = <T extends { plays: number }>(m: Map<string, T>, n: number) =>
+    [...m.values()].sort((x, y) => y.plays - x.plays).slice(0, n);
+  const last30: { date: string; plays: number }[] = [];
+  for (let i = 29; i >= 0; i--) {
+    const d = new Date(Date.now() + VN - i * 86400_000).toISOString().slice(0, 10);
+    last30.push({ date: d, plays: days.get(d) || 0 });
+  }
+  res.json({
+    totalPlays: rows.length,
+    totalMinutes: Math.round(seconds / 60),
+    uniqueTracks: tracks.size,
+    uniqueArtists: artists.size,
+    topTracks: top(tracks, 10),
+    topArtists: top(artists, 10),
+    topGenres: [...genres.entries()].sort((x, y) => y[1] - x[1]).slice(0, 6).map(([name, plays]) => ({ name, plays })),
+    byHour,
+    last30,
+  });
+});
+
 router.get('/library/history', requireAuth, async (req: AuthenticatedRequest, res) => {
   const db = await getDb();
   const rows = await db.query<any>(

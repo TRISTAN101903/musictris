@@ -111,12 +111,20 @@ export const LibraryPage: React.FC = () => {
           </span>
           <h1 className="mt-1 font-display text-3xl font-extrabold text-white">{user.displayName}</h1>
         </div>
-        <Link
-          to="/offline"
-          className="rounded-full border border-cyan-400/40 bg-cyan-500/15 px-4 py-2 text-xs font-bold text-cyan-200 hover:bg-cyan-500/25"
-        >
-          Mở Trình quản lý Offline
-        </Link>
+        <div className="flex flex-wrap gap-2">
+          <Link
+            to="/stats"
+            className="rounded-full border border-white/20 bg-white/10 px-4 py-2 text-xs font-bold text-white hover:bg-white/20"
+          >
+            Thống kê nghe nhạc
+          </Link>
+          <Link
+            to="/offline"
+            className="rounded-full border border-cyan-400/40 bg-cyan-500/15 px-4 py-2 text-xs font-bold text-cyan-200 hover:bg-cyan-500/25"
+          >
+            Mở Trình quản lý Offline
+          </Link>
+        </div>
       </div>
 
       {notice && (
