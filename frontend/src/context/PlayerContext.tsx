@@ -39,6 +39,34 @@ function loadSavedState(): Partial<PersistedPlayerState> {
   }
 }
 
+export type EqPreset = 'flat' | 'bass' | 'vocal' | 'treble' | 'pop' | 'rock';
+export const EQ_LABELS: Record<EqPreset, string> = {
+  flat: 'Gốc',
+  bass: 'Bass mạnh',
+  vocal: 'Giọng hát',
+  treble: 'Âm cao',
+  pop: 'Pop',
+  rock: 'Rock',
+};
+// [bass, mid, treble] tính bằng dB
+const EQ_GAINS: Record<EqPreset, [number, number, number]> = {
+  flat: [0, 0, 0],
+  bass: [7, 0, -2],
+  vocal: [-2, 4, 2],
+  treble: [-2, 0, 7],
+  pop: [3, 2, 3],
+  rock: [5, -2, 4],
+};
+const EQ_KEY = 'munictris.eq';
+function readEq(): EqPreset {
+  try {
+    const v = localStorage.getItem(EQ_KEY) as EqPreset | null;
+    return v && v in EQ_GAINS ? v : 'flat';
+  } catch {
+    return 'flat';
+  }
+}
+
 interface PlayerContextValue {
   currentTrack: Track | null;
   queue: Track[];
@@ -58,6 +86,8 @@ interface PlayerContextValue {
   recentTracks: Track[];
   playbackError: string | null;
   frequencyData: Uint8Array;
+  eqPreset: EqPreset;
+  setEqPreset: (p: EqPreset) => void;
   playTrack: (track: Track, newQueue?: Track[], startIndex?: number) => Promise<void>;
   togglePlay: () => Promise<void>;
   playNext: () => Promise<void>;
@@ -114,6 +144,27 @@ export const PlayerProvider: React.FC<{ children: React.ReactNode }> = ({ childr
 
   const audioCtxRef = useRef<AudioContext | null>(null);
   const analyserRef = useRef<AnalyserNode | null>(null);
+  const eqNodesRef = useRef<BiquadFilterNode[]>([]);
+  const [eqPreset, setEqPresetState] = useState<EqPreset>(readEq);
+  const eqPresetRef = useRef<EqPreset>(eqPreset);
+  const applyEq = useCallback((p: EqPreset) => {
+    EQ_GAINS[p].forEach((g, i) => {
+      if (eqNodesRef.current[i]) eqNodesRef.current[i].gain.value = g;
+    });
+  }, []);
+  const setEqPreset = useCallback(
+    (p: EqPreset) => {
+      eqPresetRef.current = p;
+      setEqPresetState(p);
+      applyEq(p);
+      try {
+        localStorage.setItem(EQ_KEY, p);
+      } catch {
+        /* bỏ qua */
+      }
+    },
+    [applyEq],
+  );
   const sourceNodeRef = useRef<MediaElementAudioSourceNode | null>(null);
   const activeObjectUrlRef = useRef<string | null>(null);
   const listenAccumulatedMsRef = useRef<number>(0);
@@ -146,7 +197,24 @@ export const PlayerProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         const analyser = ctx.createAnalyser();
         analyser.fftSize = 64;
         const source = ctx.createMediaElementSource(audio);
-        source.connect(analyser);
+        const low = ctx.createBiquadFilter();
+        low.type = 'lowshelf';
+        low.frequency.value = 150;
+        const mid = ctx.createBiquadFilter();
+        mid.type = 'peaking';
+        mid.frequency.value = 1000;
+        mid.Q.value = 1;
+        const high = ctx.createBiquadFilter();
+        high.type = 'highshelf';
+        high.frequency.value = 4000;
+        eqNodesRef.current = [low, mid, high];
+        EQ_GAINS[eqPresetRef.current].forEach((g, i) => {
+          eqNodesRef.current[i].gain.value = g;
+        });
+        source.connect(low);
+        low.connect(mid);
+        mid.connect(high);
+        high.connect(analyser);
         analyser.connect(ctx.destination);
         audioCtxRef.current = ctx;
         analyserRef.current = analyser;
@@ -489,6 +557,8 @@ export const PlayerProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         recentTracks,
         playbackError,
         frequencyData,
+        eqPreset,
+        setEqPreset,
         playTrack,
         togglePlay,
         playNext,

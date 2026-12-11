@@ -22,6 +22,7 @@ import { formatDuration, qualityLabel } from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import { usePlayer } from '../context/PlayerContext';
 import type { QualityTier } from '../types/music';
+import { EqualizerPanel } from './EqualizerPanel';
 import { LyricsPanel } from './LyricsPanel';
 import { QualityBadge } from './QualityBadge';
 
