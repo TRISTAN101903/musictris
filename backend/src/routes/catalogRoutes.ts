@@ -605,6 +605,41 @@ router.get('/tracks/:id/lyrics', async (req, res) => {
   res.json({ ...data, source: 'LRCLIB' });
 });
 
+const ytCache = new Map<string, { at: number; id: string | null }>();
+
+/** Tìm video nhạc chính thức để phát bằng khung nhúng của YouTube (cần YOUTUBE_API_KEY). */
+router.get('/tracks/:id/youtube', async (req, res) => {
+  const key = process.env.YOUTUBE_API_KEY;
+  if (!key) {
+    res.json({ videoId: null, embedUrl: null });
+    return;
+  }
+  const db = await getDb();
+  const row = await db.get<{ title: string; artist_name: string }>(
+    `SELECT t.title, a.name AS artist_name FROM tracks t JOIN artists a ON a.id = t.artist_id WHERE t.id = ?`,
+    [req.params.id],
+  );
+  if (!row) {
+    res.status(404).json({ error: 'Track not found' });
+    return;
+  }
+  let hit = ytCache.get(req.params.id);
+  if (!hit || Date.now() - hit.at > 24 * 3600_000) {
+    const q = `${cleanForLyrics(row.title)} ${row.artist_name}`;
+    const data = await fetchJson<any>(
+      `https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&videoEmbeddable=true&videoCategoryId=10&maxResults=1&q=${encodeURIComponent(q)}&key=${encodeURIComponent(key)}`,
+      { retries: 0, timeoutMs: 6000 },
+    ).catch(() => null);
+    hit = { at: Date.now(), id: data?.items?.[0]?.id?.videoId ?? null };
+    // lỗi/hết hạn mức thì không nhớ lâu để thử lại sau
+    if (data) ytCache.set(req.params.id, hit);
+  }
+  res.json({
+    videoId: hit.id,
+    embedUrl: hit.id ? `https://www.youtube-nocookie.com/embed/${hit.id}?playsinline=1&rel=0` : null,
+  });
+});
+
 router.get('/tracks/:id/links', async (req, res) => {
   const db = await getDb();
   const row = await db.get<{
