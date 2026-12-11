@@ -21,6 +21,7 @@ import {
 } from './deezer.js';
 import { appleArtwork, type ItunesSong } from './itunes.js';
 import { auArtwork, auAvatar, auSearchTracks, type AuTrack } from './audius.js';
+import { jmSearch, type JmTrack } from './jamendo.js';
 
 export type ChartRegion = 'vn' | 'global' | 'kpop' | 'vpop' | 'rap_viet';
 
@@ -55,6 +56,12 @@ export async function ensureRealProviders(db: DatabaseAdapter): Promise<void> {
       'Apple Music / iTunes (nghe thử 30 giây)',
       'itunes_public_api',
       'Chỉ phát bản nghe thử 30 giây theo iTunes Search API của Apple. Không tải xuống.',
+    ],
+    [
+      'jamendo',
+      'Jamendo (nhạc Creative Commons, nghe đầy đủ)',
+      'jamendo_public_api',
+      'Phát trọn bài nhạc Creative Commons theo API công khai của Jamendo. Không tải xuống.',
     ],
     [
       'audius',
@@ -324,10 +331,11 @@ export async function searchAndImportReal(
   const q = query.trim();
   if (!q) return { trackIds: [], artistIds: [] };
 
-  const [tracks, artists, auTracks] = await Promise.all([
+  const [tracks, artists, auTracks, jmTracks] = await Promise.all([
     dzSearchTracks(q, trackLimit).catch(() => [] as DzTrack[]),
     dzSearchArtists(q, 6).catch(() => [] as DzArtist[]),
     auSearchTracks(q, 8).catch(() => [] as AuTrack[]),
+    jmSearch(q, 8).catch(() => [] as JmTrack[]),
   ]);
 
   await ensureRealProviders(db);
@@ -337,6 +345,11 @@ export async function searchAndImportReal(
     if (seen.has(t.id)) continue;
     seen.add(t.id);
     const id = await upsertDeezerTrack(db, t);
+    if (id) trackIds.push(id);
+  }
+
+  for (const t of jmTracks) {
+    const id = await upsertJamendoTrack(db, t);
     if (id) trackIds.push(id);
   }
 
@@ -433,6 +446,64 @@ export async function upsertAudiusTrack(
     trackId,
     { format: 'MP3', codec: 'MP3', bitrate: 320, sampleRate: 44100, mime: 'audio/mpeg' },
     `audius:${t.id}`,
+  );
+  return trackId;
+}
+
+/** Bài của Jamendo (Creative Commons): phát TRỌN BÀI. Id: trk_jm_<id>. */
+export async function upsertJamendoTrack(
+  db: DatabaseAdapter,
+  t: JmTrack,
+  opts: ImportOptions = {},
+): Promise<string | null> {
+  if (!t?.id || !t.name || !t.audio || !t.artist_id) return null;
+  const dur = Math.round(Number(t.duration) || 0);
+  if (dur < 20) return null;
+
+  const artistId = `art_jm_${t.artist_id}`;
+  await upsertArtistRow(db, artistId, t.artist_name || 'Nghệ sĩ Jamendo', `jm-${t.artist_id}`, null, 'Global');
+
+  const trackId = `trk_jm_${t.id}`;
+  const genre = t.musicinfo?.tags?.genres?.[0] || opts.genre || 'Indie';
+  await insertTrackRow(db, {
+    id: trackId,
+    title: t.name,
+    artist_id: artistId,
+    album_id: null,
+    cover_url: t.image || null,
+    duration_sec: dur,
+    genre,
+    language: opts.language ?? 'International',
+    release_year: null,
+    provider_id: 'jamendo',
+    provider_track_id: String(t.id),
+    source_url: t.audio,
+    audio_format: 'MP3',
+    codec: 'MP3',
+    bitrate_kbps: 128,
+    sample_rate_hz: 44100,
+    bit_depth: null,
+    max_quality: 'standard',
+    license_name: 'Creative Commons · nghe đầy đủ',
+    license_url: t.license_ccurl || 'https://creativecommons.org/licenses/',
+    copyright_status: 'licensed_catalog',
+    allow_stream: 1,
+    allow_download: 0,
+    lyrics_licensed: 0,
+    is_featured: 0,
+    is_new_release: 0,
+    chart_region: opts.chartRegion ?? 'global',
+    external_url: t.shareurl || null,
+    full_duration_sec: dur,
+    isrc: null,
+    chart_position: null,
+    preview_only: 0,
+  });
+  await upsertSourceRow(
+    db,
+    trackId,
+    { format: 'MP3', codec: 'MP3', bitrate: 128, sampleRate: 44100, mime: 'audio/mpeg' },
+    t.audio,
   );
   return trackId;
 }

@@ -172,8 +172,8 @@ router.get('/catalog/home', optionalAuth, async (req: AuthenticatedRequest, res)
     .sort(byChart)
     .slice(0, 12);
   const fullRows = await db.query<RawTrackRow>(
-    `${BASE_TRACK_SELECT} WHERE t.allow_stream = 1 AND t.provider_id = 'audius' AND t.copyright_status != 'suspended'
-     ORDER BY t.created_at DESC LIMIT 16`,
+    `${BASE_TRACK_SELECT} WHERE t.allow_stream = 1 AND t.provider_id IN ('audius', 'jamendo') AND t.copyright_status != 'suspended'
+     ORDER BY t.created_at DESC LIMIT 24`,
   );
   const fullTracks = await hydrateTracks(db, fullRows);
   const sync = await getSyncState(db).catch(() => ({ running: false, lastSyncAt: null, realTrackCount: 0 }));

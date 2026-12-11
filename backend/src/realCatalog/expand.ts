@@ -6,7 +6,8 @@
 import type { DatabaseAdapter } from '../db/connection.js';
 import { DEEZER_GENRES, dzArtistTop, dzChartTracks, dzSearchArtists } from './deezer.js';
 import { auTrending } from './audius.js';
-import { ensureRealProviders, upsertAudiusTrack, upsertDeezerTrack } from './importer.js';
+import { jmPopular } from './jamendo.js';
+import { ensureRealProviders, upsertAudiusTrack, upsertDeezerTrack, upsertJamendoTrack } from './importer.js';
 import { mapLimit, normalizeText } from './http.js';
 
 export const VN_ARTISTS = [
@@ -69,6 +70,18 @@ async function doExpand(db: DatabaseAdapter): Promise<number> {
       }
     } catch {
       /* Audius lỗi thì bỏ qua */
+    }
+  });
+
+  // 1c. Nhạc Creative Commons nghe TRỌN BÀI từ Jamendo (cần JAMENDO_CLIENT_ID)
+  const JM_TAGS = ['pop', 'rock', 'electronic', 'hiphop', 'lounge', 'jazz', 'indie', 'acoustic', 'chillout', 'ambient', 'folk', 'metal'];
+  await mapLimit(JM_TAGS, 2, async (tag) => {
+    try {
+      for (const t of await jmPopular(tag, 40)) {
+        if (await upsertJamendoTrack(db, t, { genre: tag[0].toUpperCase() + tag.slice(1) })) added++;
+      }
+    } catch {
+      /* Jamendo lỗi thì bỏ qua */
     }
   });
 
