@@ -285,17 +285,29 @@ export const FullPlayerModal: React.FC = () => {
                   <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-slate-400">
                     <ShieldCheck className="h-3.5 w-3.5" />
                     <span>{currentTrack.licenseName} · {activeQualityLabel}</span>
-                    {currentTrack.previewOnly && currentTrack.externalUrl && (
-                      <a
-                        href={currentTrack.externalUrl}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="font-semibold text-white underline underline-offset-2"
-                      >
-                        Nghe đầy đủ
-                      </a>
-                    )}
                   </p>
+                  {currentTrack.previewOnly && (
+                    <div className="mt-2 flex flex-wrap items-center gap-2 text-xs">
+                      <span className="text-slate-400">Nghe đầy đủ trên:</span>
+                      {[
+                        ['Zing MP3', `https://zingmp3.vn/tim-kiem/tat-ca?q=${encodeURIComponent(currentTrack.title + ' ' + currentTrack.artistName)}`],
+                        ['YouTube Music', `https://music.youtube.com/search?q=${encodeURIComponent(currentTrack.title + ' ' + currentTrack.artistName)}`],
+                        ['Apple Music / Deezer', currentTrack.externalUrl || ''],
+                      ]
+                        .filter(([, url]) => url)
+                        .map(([name, url]) => (
+                          <a
+                            key={name}
+                            href={url}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="rounded-full bg-white/10 px-3 py-1 font-semibold text-white hover:bg-white/20"
+                          >
+                            {name}
+                          </a>
+                        ))}
+                    </div>
+                  )}
                 </div>
 
                 <button
