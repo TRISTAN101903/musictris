@@ -1,8 +1,8 @@
 {
-  "name": "munictris",
+  "name": "trisflix",
   "version": "1.0.0",
   "private": true,
-  "description": "MUNICTRIS — Next Generation Music Streaming Platform | Founder: NM TRISTAN | Every Sound Has a Name.",
+  "description": "TRISFLIX — web xem phim phong cách streaming (React + Tailwind + Framer Motion, Express + SQLite).",
   "scripts": {
     "install:all": "npm install --prefix backend && npm install --prefix frontend",
     "dev": "node scripts/dev.mjs",
@@ -10,11 +10,8 @@
     "dev:frontend": "npm run dev --prefix frontend",
     "build": "npm run build --prefix backend && npm run build --prefix frontend",
     "start": "npm run start --prefix backend",
-    "db:seed": "npm run db:seed --prefix backend",
-    "test": "npm test --prefix backend && npm run build --prefix frontend",
-    "package:zip": "python3 scripts/package_zip.py",
-    "sync": "npm run sync --prefix backend",
-    "promo:photos": "node scripts/fetch-promo-photos.mjs"
+    "typecheck": "npm run typecheck --prefix backend && npm run typecheck --prefix frontend",
+    "package:zip": "python3 scripts/package_zip.py"
   },
   "engines": {
     "node": ">=22.13.0"

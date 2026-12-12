@@ -6,25 +6,9 @@ export default defineConfig({
   publicDir: '../public',
   server: {
     port: 5173,
-    strictPort: true, // báo lỗi thay vì lặng lẽ nhảy sang 5174 khi bản cũ còn chạy
+    strictPort: true,
     host: true,
-    proxy: {
-      '/api': {
-        target: 'http://127.0.0.1:4000',
-        changeOrigin: true,
-      },
-      '/assets': {
-        target: 'http://127.0.0.1:4000',
-        changeOrigin: true,
-      },
-      '/storage': {
-        target: 'http://127.0.0.1:4000',
-        changeOrigin: true,
-      },
-    },
+    proxy: { '/api': { target: 'http://127.0.0.1:4000', changeOrigin: true } },
   },
-  build: {
-    outDir: 'dist',
-    emptyOutDir: true,
-  },
+  build: { outDir: 'dist', emptyOutDir: true },
 });

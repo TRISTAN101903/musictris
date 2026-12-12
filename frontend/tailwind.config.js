@@ -1,39 +1,23 @@
-import colors from 'tailwindcss/colors';
-
 /** @type {import('tailwindcss').Config} */
 export default {
   content: ['./index.html', './src/**/*.{js,ts,jsx,tsx}'],
   theme: {
     extend: {
       colors: {
-        // Nền: đen ấm, phẳng (không còn xanh-tím neon)
-        amoled: '#0b0b0e',
-        obsidian: '#141418',
-        surface: '#1c1c22',
-        // Một màu nhấn duy nhất (tím dịu). Các tên cũ giữ lại để không phải sửa hàng trăm chỗ.
-        purple: { electric: '#9b8afb' },
-        pink: { neon: '#e8788a', 200: '#f6cfd6' },
-        cyan: {
-          prism: '#9b8afb',
-          200: '#ddd7ff',
-          300: '#c3baff',
-          400: '#ab9efc',
-          500: '#9b8afb',
-          600: '#8070e6',
-        },
-        // Xám trung tính thay cho slate xanh
-        slate: colors.zinc,
+        brand: { DEFAULT: '#e11d2e', dark: '#9f0f1c', glow: '#ff3b4a', soft: '#ff6b76' },
+        ink: { 950: '#050507', 900: '#0a0a0e', 800: '#121217', 700: '#1b1b22', 600: '#26262f', 500: '#3a3a46' },
       },
       fontFamily: {
-        display: ['"Be Vietnam Pro"', 'system-ui', 'sans-serif'],
         sans: ['"Be Vietnam Pro"', 'system-ui', 'sans-serif'],
-        mono: ['ui-monospace', 'SFMono-Regular', 'Menlo', 'monospace'],
       },
       boxShadow: {
-        glow: '0 6px 20px -10px rgba(0, 0, 0, 0.7)',
-        pinkGlow: '0 6px 20px -10px rgba(0, 0, 0, 0.7)',
-        cyanGlow: '0 6px 20px -10px rgba(0, 0, 0, 0.7)',
+        red: '0 10px 30px -10px rgba(225, 29, 46, 0.65)',
+        card: '0 18px 40px -16px rgba(0, 0, 0, 0.9)',
       },
+      keyframes: {
+        shimmer: { '100%': { transform: 'translateX(100%)' } },
+      },
+      animation: { shimmer: 'shimmer 1.6s infinite' },
     },
   },
   plugins: [],

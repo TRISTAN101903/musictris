@@ -1,50 +1,71 @@
-import React from 'react';
-import { BrowserRouter, Route, Routes } from 'react-router-dom';
-import { AppShell } from './components/AppShell';
-import { AuthModal } from './components/AuthModal';
-import { IntroSplash } from './components/IntroSplash';
-import { StatsPage } from './pages/StatsPage';
-import { AuthProvider } from './context/AuthContext';
-import { PlayerProvider } from './context/PlayerContext';
-import { AdminDashboardPage } from './pages/AdminDashboardPage';
-import { ChartsPage } from './pages/ChartsPage';
-import { AlbumDetailPage, ArtistDetailPage, PlaylistDetailPage } from './pages/DetailPages';
-import { HomePage } from './pages/HomePage';
-import { IdentifyPage } from './pages/IdentifyPage';
-import { LibraryPage } from './pages/LibraryPage';
-import { MoodHubDetailPage } from './pages/MoodHubDetailPage';
-import { MoodHubsPage } from './pages/MoodHubsPage';
-import { OfflinePage } from './pages/OfflinePage';
-import { SearchPage } from './pages/SearchPage';
+import { AnimatePresence, motion } from 'framer-motion';
+import { useEffect, type ReactNode } from 'react';
+import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
+import Footer from './components/Footer';
+import MobileNav from './components/MobileNav';
+import Navbar from './components/Navbar';
+import { useAuth } from './context/AuthContext';
+import AuthPage from './pages/AuthPage';
+import BrowsePage from './pages/BrowsePage';
+import HistoryPage from './pages/HistoryPage';
+import HomePage from './pages/HomePage';
+import MovieDetailPage from './pages/MovieDetailPage';
+import MyListPage from './pages/MyListPage';
+import WatchPage from './pages/WatchPage';
 
-export function App() {
+function ScrollToTop() {
+  const { pathname } = useLocation();
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [pathname]);
+  return null;
+}
+
+function RequireAuth({ children }: { children: ReactNode }) {
+  const { user, loading } = useAuth();
+  const location = useLocation();
+  if (loading) return <div className="min-h-screen" />;
+  if (!user) return <Navigate to="/login" replace state={{ from: location.pathname + location.search }} />;
+  return <>{children}</>;
+}
+
+function Page({ children }: { children: ReactNode }) {
   return (
-    <BrowserRouter>
-      <AuthProvider>
-        <PlayerProvider>
-          <AppShell>
-            <Routes>
-              <Route path="/" element={<HomePage />} />
-              <Route path="/search" element={<SearchPage />} />
-              <Route path="/moods" element={<MoodHubsPage />} />
-              <Route path="/moods/:slug" element={<MoodHubDetailPage />} />
-              <Route path="/charts" element={<ChartsPage />} />
-              <Route path="/identify" element={<IdentifyPage />} />
-              <Route path="/library" element={<LibraryPage />} />
-              <Route path="/stats" element={<StatsPage />} />
-              <Route path="/offline" element={<OfflinePage />} />
-              <Route path="/artist/:id" element={<ArtistDetailPage />} />
-              <Route path="/album/:id" element={<AlbumDetailPage />} />
-              <Route path="/playlist/:idOrSlug" element={<PlaylistDetailPage />} />
-              <Route path="/admin" element={<AdminDashboardPage />} />
-            </Routes>
-          </AppShell>
-          <AuthModal />
-          <IntroSplash />
-        </PlayerProvider>
-      </AuthProvider>
-    </BrowserRouter>
+    <motion.main
+      initial={{ opacity: 0, y: 10 }}
+      animate={{ opacity: 1, y: 0 }}
+      exit={{ opacity: 0 }}
+      transition={{ duration: 0.28, ease: 'easeOut' }}
+    >
+      {children}
+    </motion.main>
   );
 }
 
-export default App;
+export default function App() {
+  const location = useLocation();
+  const immersive = location.pathname.startsWith('/watch/');
+  const authScreen = location.pathname === '/login' || location.pathname === '/register';
+
+  return (
+    <>
+      <ScrollToTop />
+      {!immersive && !authScreen && <Navbar />}
+      <AnimatePresence mode="wait" initial={false}>
+        <Routes location={location} key={location.pathname.split('/')[1] || 'home'}>
+          <Route path="/" element={<Page><HomePage /></Page>} />
+          <Route path="/browse" element={<Page><BrowsePage /></Page>} />
+          <Route path="/movie/:id" element={<Page><MovieDetailPage /></Page>} />
+          <Route path="/watch/:id" element={<WatchPage />} />
+          <Route path="/login" element={<AuthPage mode="login" />} />
+          <Route path="/register" element={<AuthPage mode="register" />} />
+          <Route path="/my-list" element={<RequireAuth><Page><MyListPage /></Page></RequireAuth>} />
+          <Route path="/history" element={<RequireAuth><Page><HistoryPage /></Page></RequireAuth>} />
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
+      </AnimatePresence>
+      {!immersive && !authScreen && <Footer />}
+      {!authScreen && <MobileNav />}
+    </>
+  );
+}

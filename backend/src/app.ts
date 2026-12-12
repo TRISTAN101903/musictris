@@ -3,82 +3,53 @@ import path from 'node:path';
 import cors from 'cors';
 import express from 'express';
 import helmet from 'helmet';
-import { detectFfmpeg } from './audio/ffmpegService.js';
-import { env, PROJECT_ROOT } from './config/env.js';
-import adminRoutes from './routes/adminRoutes.js';
-import authRoutes from './routes/authRoutes.js';
-import catalogRoutes from './routes/catalogRoutes.js';
-import identifyRoutes from './routes/identifyRoutes.js';
-import libraryRoutes from './routes/libraryRoutes.js';
-import streamRoutes from './routes/streamRoutes.js';
+import { isSyncing } from './catalog/archive.js';
+import { movieCount } from './catalog/seed.js';
+import { PROJECT_ROOT } from './config/env.js';
+import authRoutes from './routes/auth.js';
+import catalogRoutes from './routes/catalog.js';
+import meRoutes from './routes/me.js';
 
 export function createApp() {
   const app = express();
+  app.set('trust proxy', 1);
+  app.use(helmet({ crossOriginResourcePolicy: { policy: 'cross-origin' }, contentSecurityPolicy: false }));
+  app.use(cors());
+  app.use(express.json({ limit: '100kb' }));
 
-  app.use(
-    helmet({
-      crossOriginResourcePolicy: { policy: 'cross-origin' },
-      contentSecurityPolicy: false,
-    }),
-  );
-
-  app.use(
-    cors({
-      origin: (origin, callback) => {
-        if (!origin) return callback(null, true);
-        if (origin === env.clientOrigin || origin.startsWith('http://localhost:') || origin.startsWith('http://127.0.0.1:')) {
-          return callback(null, true);
-        }
-        return callback(null, true);
-      },
-      credentials: true,
-    }),
-  );
-
-  app.use(express.json({ limit: '6mb' }));
-  app.use(express.urlencoded({ extended: true }));
-
-  // Static serving for uploaded covers and brand assets
-  fs.mkdirSync(path.join(env.localStorageDir, 'uploads'), { recursive: true });
-  app.use('/storage', express.static(env.localStorageDir));
-  app.use('/assets', express.static(path.join(PROJECT_ROOT, 'assets')));
-  app.use('/covers', express.static(path.join(PROJECT_ROOT, 'public', 'covers')));
-
-  app.get('/api/health', async (_req, res) => {
-    const ffmpeg = await detectFfmpeg();
-    res.json({
-      status: 'ok',
-      platform: 'MUNICTRIS',
-      founder: 'NM TRISTAN',
-      slogan: 'Every Sound Has a Name.',
-      dbClient: env.dbClient,
-      ffmpegAvailable: ffmpeg.available,
-      timestamp: new Date().toISOString(),
-    });
+  app.get('/api/health', (_req, res) => {
+    res.json({ status: 'ok', app: 'TRISFLIX', movies: movieCount(), syncing: isSyncing(), time: new Date().toISOString() });
   });
 
   app.use('/api/auth', authRoutes);
   app.use('/api', catalogRoutes);
-  app.use('/api', streamRoutes);
-  app.use('/api', libraryRoutes);
-  app.use('/api', identifyRoutes);
-  app.use('/api/admin', adminRoutes);
+  app.use('/api', meRoutes);
+  app.use('/api', (_req, res) => {
+    res.status(404).json({ error: 'Không tìm thấy.' });
+  });
 
-  // Serve compiled React SPA if frontend/dist exists
-  const frontendDist = path.join(PROJECT_ROOT, 'frontend', 'dist');
-  if (fs.existsSync(path.join(frontendDist, 'index.html'))) {
-    app.use(express.static(frontendDist));
-    app.get('*', (req, res, next) => {
-      if (req.path.startsWith('/api/')) return next();
-      res.sendFile(path.join(frontendDist, 'index.html'));
+  const dist = path.join(PROJECT_ROOT, 'frontend', 'dist');
+  if (fs.existsSync(path.join(dist, 'index.html'))) {
+    app.use(
+      express.static(dist, {
+        setHeaders(res, file) {
+          if (file.endsWith('sw.js') || file.endsWith('index.html') || file.endsWith('manifest.webmanifest')) {
+            res.setHeader('Cache-Control', 'no-cache');
+          } else if (file.includes(`${path.sep}assets${path.sep}`)) {
+            res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+          }
+        },
+      }),
+    );
+    app.get('*', (_req, res) => {
+      res.setHeader('Cache-Control', 'no-cache');
+      res.sendFile(path.join(dist, 'index.html'));
     });
   }
 
-  app.use((err: any, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
-    console.error('[MUNICTRIS API ERROR]', err);
-    res.status(err?.status || 500).json({
-      error: err?.message || 'Internal server error',
-    });
+  app.use((err: unknown, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
+    console.error('[TRISFLIX] Lỗi:', err);
+    res.status(500).json({ error: 'Có lỗi xảy ra, hãy thử lại.' });
   });
 
   return app;

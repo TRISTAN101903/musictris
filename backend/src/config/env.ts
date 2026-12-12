@@ -3,9 +3,9 @@ import { fileURLToPath } from 'node:url';
 import dotenv from 'dotenv';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
+// backend/src/config -> gốc dự án
 export const PROJECT_ROOT = path.resolve(__dirname, '../../..');
 
-// Load root .env if present, fallback to backend/.env
 dotenv.config({ path: path.join(PROJECT_ROOT, '.env') });
 dotenv.config({ path: path.join(PROJECT_ROOT, 'backend/.env') });
 
@@ -14,34 +14,20 @@ function resolveFromRoot(p: string | undefined, fallback: string): string {
   return path.isAbsolute(target) ? target : path.resolve(PROJECT_ROOT, target);
 }
 
+const isProd = process.env.NODE_ENV === 'production';
+
 export const env = {
   nodeEnv: process.env.NODE_ENV || 'development',
+  isProd,
   port: Number(process.env.PORT || 4000),
-  clientOrigin: process.env.CLIENT_ORIGIN || 'http://localhost:5173',
-  publicBaseUrl: process.env.PUBLIC_BASE_URL || 'http://localhost:4000',
-  jwtSecret:
-    process.env.JWT_SECRET ||
-    (process.env.NODE_ENV === 'production'
-      ? ''
-      : 'munictris-dev-ephemeral-secret-change-in-env'),
-  jwtExpiresIn: process.env.JWT_EXPIRES_IN || '7d',
-  dbClient: (process.env.DB_CLIENT || 'sqlite') as 'sqlite' | 'postgres',
-  sqliteDbPath: resolveFromRoot(process.env.SQLITE_DB_PATH, 'backend/data/munictris.sqlite'),
-  databaseUrl: process.env.DATABASE_URL || '',
-  redisUrl: process.env.REDIS_URL || '',
-  ffmpegPath: process.env.FFMPEG_PATH || '',
-  storageDriver: (process.env.STORAGE_DRIVER || 'local') as 'local' | 's3',
-  localStorageDir: resolveFromRoot(process.env.LOCAL_STORAGE_DIR, 'backend/storage'),
-  jamendoClientId: process.env.JAMENDO_CLIENT_ID || '',
-  internetArchiveEnabled: process.env.INTERNET_ARCHIVE_ENABLED !== 'false',
-  // Nhạc thật (Deezer / Apple Music / Spotify tùy chọn): xem src/realCatalog/config.ts
-  acoustidApiKey: process.env.ACOUSTID_API_KEY || '',
-  auddApiToken: process.env.AUDD_API_TOKEN || '',
-  adminBootstrapEmail: process.env.ADMIN_BOOTSTRAP_EMAIL || '',
-  adminBootstrapPassword: process.env.ADMIN_BOOTSTRAP_PASSWORD || '',
-  adminBootstrapName: process.env.ADMIN_BOOTSTRAP_NAME || 'NM TRISTAN',
+  jwtSecret: process.env.JWT_SECRET || (isProd ? '' : 'trisflix-dev-secret-change-me'),
+  jwtExpiresIn: process.env.JWT_EXPIRES_IN || '30d',
+  sqliteDbPath: resolveFromRoot(process.env.SQLITE_DB_PATH, 'backend/data/trisflix.sqlite'),
+  // Lấy phim công khai từ Internet Archive khi khởi động (tắt: ARCHIVE_SYNC=false)
+  archiveSync: process.env.ARCHIVE_SYNC !== 'false',
+  archivePerGenre: Math.max(8, Math.min(120, Number(process.env.ARCHIVE_PER_GENRE || 40))),
 };
 
 if (!env.jwtSecret) {
-  throw new Error('FATAL: JWT_SECRET must be set in production environment.');
+  throw new Error('FATAL: thiếu JWT_SECRET trong môi trường production.');
 }

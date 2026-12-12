@@ -1,73 +1,73 @@
-const TOKEN_KEY = 'munictris_auth_token';
+const TOKEN_KEY = 'trisflix.token';
 
-export function getStoredToken(): string | null {
-  return localStorage.getItem(TOKEN_KEY);
+export function getToken(): string | null {
+  try {
+    return localStorage.getItem(TOKEN_KEY);
+  } catch {
+    return null;
+  }
 }
 
-export function setStoredToken(token: string | null): void {
-  if (token) localStorage.setItem(TOKEN_KEY, token);
-  else localStorage.removeItem(TOKEN_KEY);
+export function setToken(token: string | null): void {
+  try {
+    if (token) localStorage.setItem(TOKEN_KEY, token);
+    else localStorage.removeItem(TOKEN_KEY);
+  } catch {
+    /* trình duyệt chặn lưu trữ: bỏ qua */
+  }
 }
 
-export async function apiRequest<T = any>(
-  path: string,
-  options: RequestInit = {},
-): Promise<T> {
-  const token = getStoredToken();
-  const headers = new Headers(options.headers || {});
-  if (token) {
-    headers.set('Authorization', `Bearer ${token}`);
+export class ApiError extends Error {
+  status: number;
+  constructor(message: string, status: number) {
+    super(message);
+    this.status = status;
   }
-  if (!(options.body instanceof FormData) && !headers.has('Content-Type')) {
-    headers.set('Content-Type', 'application/json');
+}
+
+interface Opts {
+  method?: string;
+  body?: unknown;
+  signal?: AbortSignal;
+  keepalive?: boolean;
+}
+
+export async function api<T>(path: string, opts: Opts = {}): Promise<T> {
+  const headers: Record<string, string> = {};
+  const token = getToken();
+  if (token) headers.Authorization = `Bearer ${token}`;
+  if (opts.body !== undefined) headers['Content-Type'] = 'application/json';
+  let res: Response;
+  try {
+    res = await fetch(`/api${path}`, {
+      method: opts.method || 'GET',
+      headers,
+      body: opts.body !== undefined ? JSON.stringify(opts.body) : undefined,
+      signal: opts.signal,
+      keepalive: opts.keepalive,
+    });
+  } catch (err) {
+    if ((err as Error).name === 'AbortError') throw err;
+    throw new ApiError('Không có kết nối mạng, hãy kiểm tra và thử lại.', 0);
   }
-
-  const resp = await fetch(`/api${path}`, {
-    ...options,
-    headers,
-  });
-
-  const contentType = resp.headers.get('content-type') || '';
-  const data = contentType.includes('application/json') ? await resp.json() : await resp.text();
-  if (!resp.ok) {
-    const message =
-      typeof data === 'object' && data && 'error' in data
-        ? String((data as any).error)
-        : `HTTP ${resp.status}`;
-    throw new Error(message);
+  let data: unknown = null;
+  try {
+    data = await res.json();
+  } catch {
+    /* không có JSON */
+  }
+  if (!res.ok) {
+    const msg = (data as { error?: string } | null)?.error || 'Có lỗi xảy ra, hãy thử lại.';
+    if (res.status === 401 && token) window.dispatchEvent(new Event('trisflix:unauthorized'));
+    throw new ApiError(msg, res.status);
   }
   return data as T;
 }
 
-export function formatDuration(sec: number): string {
-  if (!Number.isFinite(sec) || sec <= 0) return '0:00';
-  const mins = Math.floor(sec / 60);
-  const rem = Math.floor(sec % 60);
-  return `${mins}:${rem.toString().padStart(2, '0')}`;
+export function isAbort(err: unknown): boolean {
+  return (err as Error)?.name === 'AbortError';
 }
 
-export function formatBytes(bytes: number | null | undefined): string {
-  if (!bytes || bytes <= 0) return '0 MB';
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(0)} KB`;
-  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
-}
-
-export function qualityLabel(quality: string): string {
-  switch (quality) {
-    case 'hi_res':
-      return 'HI-RES 24-BIT';
-    case 'lossless':
-      return 'LOSSLESS FLAC';
-    case 'high':
-      return 'HIGH QUALITY';
-    case 'standard':
-      return 'STANDARD';
-    default:
-      return 'AUTO';
-  }
-}
-
-/** Độ dài hiển thị trong danh sách: ưu tiên độ dài bài đầy đủ (bản phát thử chỉ 30 giây). */
-export function displayDuration(track: { durationSec: number; fullDurationSec?: number | null }): string {
-  return formatDuration(track.fullDurationSec || track.durationSec);
+export function errMsg(err: unknown): string {
+  return err instanceof Error ? err.message : 'Có lỗi xảy ra, hãy thử lại.';
 }
