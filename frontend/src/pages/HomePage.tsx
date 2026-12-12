@@ -291,7 +291,7 @@ export const HomePage: React.FC = () => {
         </Section>
       )}
 
-      <Section title="Gợi ý cho bạn">
+      <Section title="Chọn nhanh cho bạn">
         <div className={railGrid5}>
           {data.recommendedTracks.slice(0, 10).map((track, idx) => (
             <TrackCard key={track.id} track={track} queue={data.recommendedTracks} index={idx} onAddToPlaylist={setPickerTrack} />
@@ -310,7 +310,7 @@ export const HomePage: React.FC = () => {
       )}
 
       {data.moodHubs.length > 0 && (
-        <Section title="Chủ đề & tâm trạng" to="/moods">
+        <Section title="Khám phá theo tâm trạng" to="/moods">
           <div className={`${rail} sm:grid sm:grid-cols-3 sm:overflow-visible lg:grid-cols-5`}>
             {data.moodHubs.map((hub) => (
               <Link

@@ -22,7 +22,7 @@ import { MiniPlayer } from './MiniPlayer';
 const NAV_ITEMS = [
   { to: '/', label: 'Trang chủ', icon: Home },
   { to: '/search', label: 'Tìm kiếm', icon: Search },
-  { to: '/moods', label: 'Chủ đề', icon: Compass },
+  { to: '/moods', label: 'Khám phá', icon: Compass },
   { to: '/charts', label: 'Bảng xếp hạng', icon: Flame },
   { to: '/identify', label: 'Nhận diện bài hát', icon: AudioLines },
   { to: '/library', label: 'Thư viện', icon: Library },
@@ -33,7 +33,7 @@ const MOBILE_NAV = [
   { to: '/', label: 'Trang chủ', icon: Home },
   { to: '/search', label: 'Tìm kiếm', icon: Search },
   { to: '/charts', label: 'BXH', icon: Flame },
-  { to: '/moods', label: 'Chủ đề', icon: Compass },
+  { to: '/moods', label: 'Khám phá', icon: Compass },
   { to: '/library', label: 'Thư viện', icon: Library },
 ];
 
